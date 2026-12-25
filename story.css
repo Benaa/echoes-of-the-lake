@@ -1,0 +1,60 @@
+/* Separate cinematic overlay; doesn't alter the game underneath. */
+.el-story{position:fixed;inset:0;z-index:10000;overflow:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 0,#294e4d,#10262d 70%);color:#fff3dd;font:16px/1.44 system-ui,sans-serif;box-sizing:border-box;padding:clamp(10px,2.4vw,25px)}
+.el-story *{box-sizing:border-box}
+.el-shell{max-width:1000px;margin:0 auto}
+.el-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px}
+.el-header h2{color:#fff3dd;font:600 clamp(22px,3vw,34px)/1.15 Georgia,serif;margin:3px 0}
+.el-eyebrow{font:700 10px/1.3 system-ui,sans-serif;letter-spacing:1.55px;color:#edcc93}
+.el-story button{font:600 14px/1.15 system-ui,sans-serif;color:#f8ecd5;min-height:40px;padding:8px 13px;border:1px solid #c7b38b;border-radius:8px;background:#1a3e3d;cursor:pointer}
+.el-story button:hover,.el-story button:focus-visible{background:#38615b;outline:2px solid #f5cd86;outline-offset:3px}
+.el-story button:disabled{opacity:.42;cursor:default}
+.el-exit{flex-shrink:0}
+.el-frame{position:relative;margin:0;background:#192f36;border:1px solid #8a9e85;border-radius:14px;overflow:hidden;box-shadow:0 16px 70px #080f1859}
+.el-visual{aspect-ratio:1000 / 560;max-height:47vh;min-height:155px}
+.el-visual .el-art{display:block;width:100%;height:100%;object-fit:contain;overflow:hidden}
+.el-frame-caption{position:absolute;inset:12px 12px auto;display:flex;justify-content:space-between;font-size:12px;color:#fff4d7;gap:12px;pointer-events:none}
+.el-frame-caption span{padding:5px 9px;border-radius:4px;background:#10272dd6;letter-spacing:.8px}
+.el-caption{background:#172d32;border:1px solid #42605e;border-radius:12px;margin-top:12px;padding:12px 16px;box-shadow:0 10px 24px #090f1855}
+.el-caption-head{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:11px;color:#c5d5c4;text-transform:uppercase;letter-spacing:1px}
+.el-story a{color:#f3d09a;text-underline-offset:3px}
+.el-title{font:600 clamp(20px,2.8vw,26px)/1.15 Georgia,serif;color:#f7dba6;margin:4px 0 7px}
+.el-fact{margin:0 0 8px;line-height:1.4;font-size:clamp(13px,1.6vw,16px)}
+.el-quote{border-left:2px solid #cb955d;padding:4px 0 3px 12px;color:#e6e9d8}
+.el-paraphrase{color:#d7b989;font-size:10px;text-transform:uppercase;letter-spacing:.8px}
+.el-dialogue{margin:4px 0 0;font:italic 600 clamp(14px,1.7vw,17px)/1.4 Georgia,serif}
+.el-controls{display:grid;grid-template-columns:auto auto auto minmax(70px,1fr) auto;align-items:center;gap:8px;margin:12px 0}
+.el-controls .el-play{background:#99523f}
+.el-timeline{width:100%;accent-color:#e9c381}
+.el-time{font:12px monospace;white-space:nowrap;color:#c9d8cb}
+.el-credit{font-size:11px;color:#bccdc6;margin:12px 0 6px}
+.el-sources{display:flex;flex-wrap:wrap;gap:12px;font-size:12px}
+.el-camera{transform-origin:50% 63%;animation:el-drift 23s ease-in-out infinite alternate}
+.el-figure{animation:el-bob 3s var(--delay,0s) ease-in-out infinite alternate;transform-origin:0 25px}
+.el-lantern{animation:el-sway 4.7s ease-in-out infinite alternate;transform-origin:0 -40px}
+.el-mist{animation:el-mist 10s ease-in-out infinite alternate}
+.el-ripples{animation:el-ripple 4s ease-in-out infinite alternate}
+.el-crane{animation:el-flight 9s ease-in-out infinite alternate}
+.el-orb{animation:el-glow 2.4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.el-rings{animation:el-glow 2.7s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.el-node{animation:el-glow 3.2s var(--delay,0s) ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.el-ink{stroke-dasharray:900;animation:el-ink 5s ease-out both}
+.el-clock{animation:el-clock 14s linear infinite;transform-origin:0 0}
+.el-paused .el-art *{animation-play-state:paused!important}
+@keyframes el-drift{from{transform:scale(1.02) translate(-3px,0)}to{transform:scale(1.1) translate(12px,-3px)}}
+@keyframes el-bob{from{transform:rotate(-1deg) translateY(0)}to{transform:rotate(2deg) translateY(-4px)}}
+@keyframes el-sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes el-mist{from{transform:translateX(-20px);opacity:.2}to{transform:translateX(40px);opacity:.48}}
+@keyframes el-ripple{from{opacity:.18;transform:translateX(-8px)}to{opacity:.55;transform:translateX(8px)}}
+@keyframes el-flight{from{transform:translate(-130px,24px) rotate(4deg)}to{transform:translate(480px,-60px) rotate(-4deg)}}
+@keyframes el-glow{from{opacity:.45}to{opacity:1}}
+@keyframes el-clock{to{transform:rotate(360deg)}}
+@keyframes el-ink{from{stroke-dashoffset:900}to{stroke-dashoffset:0}}
+@media(max-width:600px){.el-story{padding:10px 8px max(16px,env(safe-area-inset-bottom))}.el-visual{max-height:33vh}.el-caption{padding:10px 12px}.el-controls{grid-template-columns:1fr 1fr 1fr;gap:6px}.el-controls .el-timeline{grid-column:1/3}.el-time{justify-self:end}.el-controls button{font-size:12px;padding:7px}.el-frame-caption{inset:6px;font-size:10px}.el-header h2{font-size:22px}.el-exit{font-size:12px!important}.el-credit{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.el-art *{animation:none!important}}
+
+
+.el-original{margin:8px 0 2px;padding:7px 10px;background:#253d3c;border-radius:6px;color:#f2d6a5}.el-original-label{font-size:10px;text-transform:uppercase;letter-spacing:.6px}.el-original-text{font:italic 600 14px/1.35 Georgia,serif;margin:3px 0}
+/* Fit the reconstructed scene edge-to-edge without an empty side column. */
+.el-frame .el-visual{width:100%;height:clamp(180px,47vh,560px);max-height:none;aspect-ratio:auto;display:block}
+.el-frame .el-visual .el-art{display:block;width:100%;height:100%;object-fit:cover}
+@media(max-width:600px){.el-frame .el-visual{height:clamp(150px,33vh,270px)}}
