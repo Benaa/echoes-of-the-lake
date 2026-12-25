@@ -12,13 +12,19 @@ export function walkable(x,z){
 function groundFallback(x,z){return{x:limit(x,z>11.8?-4.5:-15.3,z>11.8?4.5:15.3),z:limit(z,-10.3,20.2)}}
 export function moveRelative(dx,dz,yaw=0){return{dx:dx*Math.cos(yaw)+dz*Math.sin(yaw),dz:dz*Math.cos(yaw)-dx*Math.sin(yaw)}}
 // Two side stairs ascend naturally to the pavilion gallery.
+export function islandHeight(x,z){
+ const cx=x<0?-27:27,dx=(x-cx)/10.8,dz=(z+8)/17.7,r=Math.hypot(dx,dz),a=Math.atan2(dz,dx),edge=1+.035*Math.sin(a*5)+.028*Math.cos(a*3);
+ if(r>edge)return -.85;
+ return -.85+2.35*Math.pow(Math.max(0,1-r/edge),.68)+.17*Math.sin(dx*4.4)*Math.sin(dz*3.2)*(1-r/edge);
+}
 export function floorHeight(x,z,previous=0){
- const stair=Math.abs(Math.abs(x)-4.68)<=.86&&z>=-2.95&&z<=1.95;
+ if([-27,27].some(cx=>((x-cx)/9.6)**2+((z+8)/16.7)**2<=1))return islandHeight(x,z);
+ const stair=Math.abs(Math.abs(x)-5.85)<=1.05&&z>=-2.75&&z<=2.46;
  if(stair){
-  const step=limit((1.635-z)/.378,0,11),height=.9*(.15+step*.263)+.08;
+  const step=limit((2.148-z)/.40446,0,11),height=.936*(.15+step*.263)+.08;
   if(Math.abs(height-previous)<=.75)return height;
  }
- if(previous>=2.1&&Math.abs(x)<=5.2&&z>=-9&&z<=-2.65)return 3.02;
+ if(previous>=2.1&&Math.abs(x)<=6.4&&z>=-9.2&&z<=-2.45)return 3.14;
  return 0;
 }
 export function toggleFlight(g){

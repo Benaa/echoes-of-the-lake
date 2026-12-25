@@ -7,8 +7,8 @@ const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],c=
 let story=null,playCount=null;
 let world3d=null,active3d=false;
 const cinematic=makeCinematic({ctx,cast,locations}),npcs=createNpcSimulation(cast);
-const view={yaw:0,pitch:.30,distance:11};
-function resetCamera(){view.yaw=0;view.pitch=.30;view.distance=w<680?12:11;}
+const view={yaw:.22,pitch:.28,distance:11};
+function resetCamera(){view.yaw=.22;view.pitch=.28;view.distance=w<680?12:11;}
 function refreshMode(){
  const label=$('#renderMode');label.hidden=!playing||!world3d;label.textContent=world3d?t(world3d.mode==='gpu'?'world3d':'software3d'):'';
 }
@@ -16,7 +16,7 @@ function initWorld(){
  if(!world3d){world3d=createWorldRenderer({canvas:$('#world3d'),overlay:ctx,cast,locations});world3d.resize(w,h);}
  active3d=true;$('#world3d').hidden=world3d.mode!=='gpu';refreshMode();
 }
-$('#cameraReset').onclick=resetCamera;
+$('#cameraReset').onclick=resetCamera;$('#scenicToggle').onclick=()=>{document.body.classList.toggle('scenic');$('#scenicToggle').textContent=t(document.body.classList.contains('scenic')?'showUI':'hideUI')};
 const t=k=>tr(lang,k);
 function renderCount(){const el=$('#playCount');el.textContent=playCount===null?t('countPending'):t('played')+': '+new Intl.NumberFormat(lang).format(playCount);}
 const counter=createPlayCounter({endpoint:COUNTER_ENDPOINT,onCount:n=>{playCount=n;renderCount()}});
@@ -26,19 +26,19 @@ function startStory(){
 }
 $('#storyStart').onclick=startStory;$('#storyFromGame').onclick=startStory;
 const txt=(x,s,size=14,color='#f5ecd1',align='center')=>{ctx.font=size+'px system-ui';ctx.textAlign=align;ctx.fillStyle=color;ctx.fillText(s,x[0],x[1])};
-function localize(){document.documentElement.lang=lang;$('#language').value=lang;$('#subtitle').textContent=t('subtitle');all('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));all('[data-aria-i]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.ariaI)));$('#caseText').replaceChildren(...caseText[lang].map(s=>Object.assign(document.createElement('p'),{textContent:s})));$('#pause').textContent=t(paused?'resume':'pause');$('#fly').textContent=t(g.flight?'land':'fly');refreshHUD();renderPoem(false);renderCount();story?.setLanguage(lang);refreshMode();$('#sceneButton').hidden=true}
+function localize(){document.documentElement.lang=lang;$('#language').value=lang;$('#subtitle').textContent=t('subtitle');all('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));all('[data-aria-i]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.ariaI)));$('#caseText').replaceChildren(...caseText[lang].map(s=>Object.assign(document.createElement('p'),{textContent:s})));$('#pause').textContent=t(paused?'resume':'pause');$('#fly').textContent=t(g.flight?'land':'fly');refreshHUD();renderPoem(false);renderCount();story?.setLanguage(lang);refreshMode();$('#scenicToggle').hidden=!playing;$('#scenicToggle').textContent=t(document.body.classList.contains('scenic')?'showUI':'hideUI');$('#sceneButton').hidden=true}
 $('#language').addEventListener('change',e=>{lang=e.target.value;savePref('echo-lang',lang);localize()});
 cast.forEach((a,i)=>{const b=document.createElement('button');b.type='button';b.dataset.index=i;b.setAttribute('aria-pressed',String(i===selected));const han=document.createElement('span');han.className='han';han.style.color=a.color;han.textContent=a.han;const lab=document.createElement('span');lab.textContent=a.id;const sub=document.createElement('small');sub.textContent=a.name;lab.append(sub);b.append(han,lab);b.addEventListener('click',()=>{selected=i;savePref('echo-character',a.id);all('#cast button').forEach(e=>e.setAttribute('aria-pressed',String(+e.dataset.index===i)))});$('#cast').append(b)});
 $('#start').onclick=()=>{g=newGame(selected);playing=true;paused=false;target=null;effect=null;notice='';npcs.reset();resetCamera();camX=g.x;camZ=g.z;camY=g.y;
  try{initWorld()}catch(e){playing=false;active3d=false;console.error('World initialization failed',e);return;}
  savePref('echo-character',cast[selected].id);$('#intro').hidden=true;$('#hud').hidden=false;$('#storyFromGame').hidden=false;void counter.recordStart({language:lang,character:cast[selected].id});localize()};
 
-$('#change').onclick=()=>{playing=false;paused=false;target=null;keys.clear();active3d=false;npcs.reset();$('#world3d').hidden=true;$('#intro').hidden=false;$('#hud').hidden=true;$('#storyFromGame').hidden=true;$('#sceneButton').hidden=true;refreshMode()};
+$('#change').onclick=()=>{document.body.classList.remove('scenic');$('#scenicToggle').hidden=true;playing=false;paused=false;target=null;keys.clear();active3d=false;npcs.reset();$('#world3d').hidden=true;$('#intro').hidden=false;$('#hud').hidden=true;$('#storyFromGame').hidden=true;$('#sceneButton').hidden=true;refreshMode()};
 $('#pause').onclick=()=>{paused=!paused;keys.clear();$('#pause').textContent=t(paused?'resume':'pause')};
 $('#aboutButton').onclick=()=>$('#about').showModal();all('dialog .close').forEach(b=>b.onclick=()=>b.closest('dialog').close());$('#fly').onclick=()=>{if(!playing||paused)return;if(!toggleFlight(g)){notice='landWater';refreshHUD();return;}notice='';target=null;$('#fly').textContent=t(g.flight?'land':'fly');refreshHUD()};
 $('#time').oninput=e=>{timeTravel(g,e.target.value);refreshHUD()};
 const keymap={w:'up',a:'left',s:'down',d:'right',arrowup:'up',arrowleft:'left',arrowdown:'down',arrowright:'right',q:'turnLeft',r:'turnRight',' ':'rise',shift:'fall'};
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!playing||story||document.querySelector('dialog[open]')||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;if(keymap[k]&&(k!==' '&&k!=='shift'||g.flight)){e.preventDefault();target=null;keys.add(keymap[k])}if(!e.repeat&&k==='e')interact('meet');if(!e.repeat&&k==='f')$('#fly').click()});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!playing||story||document.querySelector('dialog[open]')||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;if(keymap[k]&&(k!==' '&&k!=='shift'||g.flight)){e.preventDefault();target=null;keys.add(keymap[k])}if(!e.repeat&&k==='e')interact('meet');if(!e.repeat&&k==='f')$('#fly').click();if(!e.repeat&&k==='h')$('#scenicToggle').click()});
 addEventListener('keyup',e=>keys.delete(keymap[e.key.toLowerCase()]));addEventListener('blur',()=>keys.clear());all('[data-move]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);target=null;keys.add(b.dataset.move)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys.delete(b.dataset.move)))});
 all('[data-act]').forEach(b=>b.onclick=()=>interact(b.dataset.act));
 function interact(action){if(!playing||paused||story)return;if(near<0){notice='far';refreshHUD();return}if(act(g,near,action)){effect={action,npc:near,until:performance.now()/1000+3};notice={meet:'met',gift:'gifted',wedding:'married',dance:'danced'}[action]}else notice='noGift';refreshHUD()}
