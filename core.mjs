@@ -3,8 +3,42 @@ export const cast=[
 ].map(([id,name,han,color],i)=>({id,name,han,color,i}));
 export const locations=[{id:'pavilion',x:0,z:-5},{id:'school',x:-12,z:5},{id:'lake',x:12,z:7},{id:'garden',x:2,z:16}];
 export const limit=(v,min,max)=>Math.max(min,Math.min(max,v));
-export function newGame(index=0){if(!cast[index])index=0;return {index,x:0,z:8,year:0,coins:12,gifts:0,meet:[],rings:[],dances:0,poems:0,flight:false,stage:0}}
-export function advance(g,dt,dx=0,dz=0){dt=limit(dt,0,.1);const mag=Math.hypot(dx,dz)||1;const speed=g.flight?11:6;g.x=limit(g.x+dx/mag*speed*dt,-25,25);g.z=limit(g.z+dz/mag*speed*dt,-19,25);if(!g.flight){g.z=limit(g.z,-10.3,20.2);g.x=limit(g.x,g.z>11.8?-4.5:-15.3,g.z>11.8?4.5:15.3)}g.year=limit(g.year+dt/60,0,120);return g}
+export function newGame(index=0){if(!cast[index])index=0;return {index,x:0,y:0,z:8,altitude:0,heading:Math.PI,year:0,coins:12,gifts:0,meet:[],rings:[],dances:0,poems:0,flight:false,stage:0}}
+export const flightBounds={x:65,z:65,maxY:32};
+export function walkable(x,z){
+ return (Math.abs(x)<=15.3&&z>=-10.3&&z<=11.8)||(Math.abs(x)<=4.5&&z>=11.5&&z<=20.2)||
+   ([-27,27].some(cx=>((x-cx)/9.6)**2+((z+8)/16.7)**2<=1));
+}
+function groundFallback(x,z){return{x:limit(x,z>11.8?-4.5:-15.3,z>11.8?4.5:15.3),z:limit(z,-10.3,20.2)}}
+export function moveRelative(dx,dz,yaw=0){return{dx:dx*Math.cos(yaw)+dz*Math.sin(yaw),dz:dz*Math.cos(yaw)-dx*Math.sin(yaw)}}
+// Two side stairs ascend naturally to the pavilion gallery.
+export function floorHeight(x,z,previous=0){
+ const stair=Math.abs(Math.abs(x)-4.68)<=.86&&z>=-2.95&&z<=1.95;
+ if(stair){
+  const step=limit((1.635-z)/.378,0,11),height=.9*(.15+step*.263)+.08;
+  if(Math.abs(height-previous)<=.75)return height;
+ }
+ if(previous>=2.1&&Math.abs(x)<=5.2&&z>=-9&&z<=-2.65)return 3.02;
+ return 0;
+}
+export function toggleFlight(g){
+ if(g.flight){if(!walkable(g.x,g.z))return false;g.flight=false;g.altitude=floorHeight(g.x,g.z,g.y);}
+ else{g.flight=true;g.altitude=Math.max(4.5,g.y);}
+ return true;
+}
+export function advance(g,dt,dx=0,dz=0,vertical=0){
+ dt=limit(dt,0,.1);const mag=Math.hypot(dx,dz)||1,speed=g.flight?11:6;
+ if(!g.flight&&!walkable(g.x,g.z)){Object.assign(g,groundFallback(g.x,g.z));}
+ const nx=limit(g.x+dx/mag*speed*dt,-flightBounds.x,flightBounds.x),nz=limit(g.z+dz/mag*speed*dt,-flightBounds.z,flightBounds.z);
+ if(g.flight||walkable(nx,nz)){g.x=nx;g.z=nz;}
+ else {if(walkable(nx,g.z))g.x=nx;if(walkable(g.x,nz))g.z=nz;}
+ if(Math.hypot(dx,dz)>.001){const desired=Math.atan2(dx,dz);const delta=Math.atan2(Math.sin(desired-g.heading),Math.cos(desired-g.heading));g.heading+=delta*(1-Math.exp(-dt*9));}
+ g.y=Number.isFinite(g.y)?g.y:0;
+ if(g.flight){g.altitude=limit(Math.max(2.2,g.altitude||4.5)+vertical*9*dt,2.2,flightBounds.maxY);}else g.altitude=floorHeight(g.x,g.z,g.altitude||0);
+ g.y+=(g.altitude-g.y)*(1-Math.exp(-dt*3.4));
+ if(!g.flight&&g.altitude===0&&g.y<.03)g.y=0;
+ g.year=limit(g.year+dt/60,0,120);return g;
+}
 export function timeTravel(g,year){g.year=limit(Number(year)||0,0,120);return g}
 export function act(g,npc,action){if(!cast[npc]||npc===g.index)return false; if(!g.meet.includes(npc))g.meet.push(npc);if(action==='gift'){if(g.coins<1)return false;g.coins--;g.gifts++}else if(action==='wedding'){if(!g.rings.includes(npc))g.rings.push(npc)}else if(action==='dance'){g.dances++}else if(action!=='meet')return false;return true}
 export function poem(g,correct){if(correct){g.poems++;g.coins+=2;return true}return false}

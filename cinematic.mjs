@@ -84,16 +84,35 @@ export function makeCinematic({ctx,cast,locations}){
  }
  const prev=new Map();
  function drawAvatar(n,g,now,playing,effect){
-   const a=cast[n.i],flying=n.player&&g.flight,dancing=effect?.until>now&&effect.action==='dance'&&(n.player||effect.npc===n.i);
-   const p=stage(n.x,n.z,flying?3.5+Math.sin(now*1.7)*.2:0),shadow=stage(n.x,n.z);
-   const back=n.player&&!flying&&!dancing;const sprite=buildSprite(n.i,back),last=prev.get(n.i);let dx=last?p.x-last.x:0,dz=last?p.y-last.y:0;let moving=Math.abs(dx)+Math.abs(dz)>.27;prev.set(n.i,{x:p.x,y:p.y});
-   let bob=Math.sin(now*(moving?9:2.5)+n.i)*(moving?p.h*.022:p.h*.004),sway=Math.sin(now*(dancing?6:2.6)+n.i)*(dancing?.09:moving?.027:.008);
+   const a=cast[n.i],flying=!!(playing&&n.player&&g.flight);
+   const dancing=!!playing&&(n.activity==='dance'||(effect?.until>now&&effect.action==='dance'&&(n.player||effect.npc===n.i)));
+   const talking=!!playing&&n.activity==='talk';
+   const old=prev.get(n.i),dt=old?cap(now-old.time,0,.1):0;
+   // Compare world positions (not projected screen coordinates) so camera easing cannot
+   // make perfectly still characters walk or switch directions.
+   const inferredSpeed=old&&dt>0?Math.hypot(n.x-old.x,n.z-old.z)/dt:0;
+   const moving=!!playing&&!flying&&(typeof n.moving==='boolean'?n.moving:inferredSpeed>.12);
+   const smoothing=1-Math.exp(-dt*7);
+   const motion=playing?(old?.motion??0)+((moving?1:0)-(old?.motion??0))*smoothing:0;
+   const dance=playing?(old?.dance??0)+((dancing?1:0)-(old?.dance??0))*smoothing:0;
+   const talk=playing?(old?.talk??0)+((talking?1:0)-(old?.talk??0))*smoothing:0;
+   const heading=Number.isFinite(n.heading)?n.heading:old?.heading??0;
+   const phase=Number.isFinite(n.phase)?n.phase:now;
+   const altitude=Number.isFinite(n.y)?n.y:n.player&&Number.isFinite(g.y)?g.y:flying?3.5+Math.sin(now*1.7)*.2:0;
+   const p=stage(n.x,n.z,altitude),shadow=stage(n.x,n.z);
+   // One coherent sprite orientation per role. No frame-by-frame left/right mirroring.
+   // In the selection menu everybody faces the audience, perfectly still.
+   const sprite=buildSprite(n.i,!!(playing&&n.player));
+   prev.set(n.i,{x:n.x,z:n.z,time:now,motion,dance,talk,heading});
+   const bob=playing?(Math.sin(phase*6.6+n.i)*p.h*.009*motion+Math.sin(phase*3.2+n.i)*p.h*.003*dance):0;
+   const sway=playing?(Math.sin(phase*5.2+n.i)*.013*motion+Math.sin(phase*2.6+n.i)*.047*dance+Math.sin(phase*2.0+n.i)*.019*talk):0;
    let h=p.h*(n.player?1.16:1),wid=h*sprite.width/sprite.height;
+   // Very subtle, continuous foreshortening while walking; the character never flips.
+   if(playing&&!n.player)wid*=1-.06*motion*Math.abs(Math.sin(heading));
    ctx.save();ctx.translate(shadow.x,shadow.y);
    let grad=ctx.createRadialGradient(0,0,0,0,0,wid*.42);grad.addColorStop(0,'#1b281b95');grad.addColorStop(.55,'#1b281b40');grad.addColorStop(1,'#1b281b00');ctx.scale(1,.22);ctx.fillStyle=grad;ctx.fillRect(-wid*.42,-wid*.42,wid*.84,wid*.84);ctx.restore();
    if(n.player){ctx.save();ctx.strokeStyle='#fff0b7';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(shadow.x,shadow.y+1,wid*.38,wid*.075,0,0,TAU);ctx.stroke();ctx.restore()}
-   ctx.save();ctx.translate(p.x,p.y+bob);ctx.rotate(sway);if(!back&&moving&&dx<-.4)ctx.scale(-1,1);
-   // Slim 3/4-view sprite, rendered at the appropriate perspective scale.
+   ctx.save();ctx.translate(p.x,p.y+bob);ctx.rotate(sway);
    ctx.drawImage(sprite,-wid*.50,-h,wid,h);ctx.restore();
    label(p.x,p.y-h-8,a.name,n.player?16:12,n.player?'#ffe9b0':'#fff5dc');
  }

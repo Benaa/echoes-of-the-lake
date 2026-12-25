@@ -36,3 +36,10 @@ en:'Game starts contribute to an anonymous total and separate counts of the chos
 de:'Spielstarts werden nur als anonymisierte Gesamtsumme sowie getrennte Zählwerte für Sprache und Figur gespeichert. Es werden keine Spielerkennungen oder Einzelereignisse gespeichert.',
 es:'Las partidas iniciadas se contabilizan de forma anónima, con recuentos separados por idioma y personaje. No guardamos identificadores ni registros individuales.'
 };for(const l in privacy)dict[l].privacy=privacy[l];
+
+const worldLabels={
+cs:['nebo','Podívej se, jak skutečný případ probíhal, bez hraní.','Výš ↑','Níž ↓','Otočit kameru vlevo','Otočit kameru vpravo','Vrátit kameru','Výška','Přistát lze na terase nebo ostrově.','Skutečný 3D svět','3D · úsporný režim','WASD / šipky: pohyb · tažením myši otoč kameru · kolečko: zoom · F: let · mezerník/Shift: výš/níž'],
+en:['or','Watch how the documented case unfolded, without playing.','Ascend ↑','Descend ↓','Turn camera left','Turn camera right','Reset camera','Altitude','Land on the terrace or an island.','3D world','3D · reduced detail','WASD / arrows: move · drag to orbit · wheel: zoom · F: fly · Space/Shift: up/down'],
+de:['oder','Sieh dir den dokumentierten Fall an, ohne zu spielen.','Höher ↑','Tiefer ↓','Kamera nach links drehen','Kamera nach rechts drehen','Kamera zurücksetzen','Höhe','Lande auf der Terrasse oder einer Insel.','3D-Welt','3D · reduzierte Details','WASD / Pfeile: bewegen · ziehen: Kamera drehen · Mausrad: Zoom · F: fliegen · Leertaste/Umschalt: Höhe'],
+es:['o','Mira cómo ocurrió el caso documentado, sin jugar.','Subir ↑','Bajar ↓','Girar cámara a la izquierda','Girar cámara a la derecha','Restablecer cámara','Altitud','Aterriza en la terraza o en una isla.','Mundo 3D','3D · detalle reducido','WASD / flechas: moverse · arrastrar: girar cámara · rueda: zoom · F: volar · Espacio/Mayús: altura']
+};for(const l in worldLabels){['or','storyOption','rise','fall','turnLeft','turnRight','cameraReset','altitude','landWater','world3d','software3d','controls'].forEach((k,i)=>dict[l][k]=worldLabels[l][i])}
