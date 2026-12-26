@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {createSoftwareRenderer} from './software3d.mjs';
-import {makeCharacterRig,poseCharacterRig} from './character-rig.mjs';
+import {makeCharacterRig,poseCharacterRig,characterTexturesReady} from './character-rig.mjs?v=9';
 import {islandHeight} from './core.mjs';
 import {cliffPoint,generateCliff,shoreBoundary,shoreHeight,generateShore,generateDeck,generateDeckBand,forestSamples,lakeRippleColor,layoutNameplates} from './environment-geometry.mjs';
 const {Vector3,Color,Mesh,Group,MeshStandardMaterial,MeshBasicMaterial,CanvasTexture,BoxGeometry,CylinderGeometry,SphereGeometry,ConeGeometry,LatheGeometry,Vector2,TubeGeometry,CatmullRomCurve3,BufferGeometry,Float32BufferAttribute,DoubleSide,RepeatWrapping,MathUtils}=T;
@@ -563,6 +563,5 @@ export function createWorldRenderer({canvas,overlay,cast,locations,detail=false}
   if(active){let n=positions.find(n=>n.i===effect.npc);if(n)label((g.x+n.x)/2,4.0+(g.y||0),(g.z+n.z)/2,translate({meet:'met',gift:'gifted',wedding:'married',dance:'danced'}[effect.action]),17,'#ffe5a1')}
  }
  function pointForScreen(x,y,altitude=0){plane.constant=-altitude;ray.setFromCamera(new Vector2(2*x/width-1,1-2*y/height),camera);return ray.ray.intersectPlane(plane,pos)?{x:pos.x,z:pos.z}:null}
- function setBackdrop(url){if(!url)return;new T.TextureLoader().load(url,t=>{t.colorSpace=T.SRGBColorSpace;scene.background=t},undefined,()=>{})}
- return {resize,render,pointForScreen,setBackdrop,get mode(){return mode},dispose:()=>renderer.dispose()}
+ return {resize,render,pointForScreen,ready:Promise.all([atlasPromise,naturePromise,characterTexturesReady()]),get mode(){return mode},dispose:()=>renderer.dispose()}
 }

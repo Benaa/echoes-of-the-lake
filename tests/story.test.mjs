@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CHAPTERS,TOTAL_SECONDS,chapterAt,illustration,REPORT_URL,INCIDENT_URL,STORY_SCRIPT,storyCueAt,subtitleAt} from '../story.mjs';
+import {CHAPTERS,TOTAL_SECONDS,chapterAt,REPORT_URL,INCIDENT_URL,STORY_SCRIPT,storyCueAt,subtitleAt} from '../story.mjs';
 import {AUDIO_CHAPTERS} from '../story-audio.mjs';
 import {STORY_CAST,STORY_SCENES,STORY_GUEST,storyFrame} from '../story3d.mjs';
 import {cast} from '../core.mjs';
@@ -11,15 +11,12 @@ test('accurate chapter navigation including clamped extremes',()=>{
  let start=0; for(let i=0;i<CHAPTERS.length;i++){assert.equal(chapterAt(start).index,i); assert.equal(chapterAt(start+.5).start,start); start+=CHAPTERS[i].seconds;}
  assert.equal(start,TOTAL_SECONDS);assert.equal(chapterAt(NaN).index,0);
 });
-test('all scenes and translations present',()=>{ for(const c of CHAPTERS){for(const lang of ['cs','en','de','es'])assert.ok(c[lang].length===3&&c[lang].every(s=>s.length>10));assert.match(illustration(c.scene),/<svg /);assert.match(c.section,/§/);}assert.match(REPORT_URL,/openai.com/);assert.match(INCIDENT_URL,/openai.com/);assert.ok(TOTAL_SECONDS>120);});
-test('all depicted human-like chapter figures have a visible nameplate above the head',()=>{
- for(const scene of CHAPTERS.slice(0,-1).map(c=>c.scene)){
-  const svg=illustration(scene);
-  const figures=(svg.match(/class="el-figure"/g)||[]).length;
-  const labels=[...svg.matchAll(/<text class="el-name" y="(-[\d.]+)"[^>]*>([^<]+)<\/text>/g)];
-  assert.ok(figures>0,scene);
-  assert.equal(labels.length,figures,scene);
-  assert.ok(labels.every(m=>Number(m[1])<-100),scene);
+test('all scenes and translations present',()=>{ for(const c of CHAPTERS){for(const lang of ['cs','en','de','es'])assert.ok(c[lang].length===3&&c[lang].every(s=>s.length>10));assert.match(c.section,/§/);}assert.match(REPORT_URL,/openai.com/);assert.match(INCIDENT_URL,/openai.com/);assert.ok(TOTAL_SECONDS>120);});
+test('all depicted 3D actors have a named cast entry',()=>{
+ for(let chapter=0;chapter<CHAPTERS.length-1;chapter++){
+  const frame=storyFrame(chapter,.5,undefined,0,2,true);
+  assert.ok(frame.avatars.length>0,chapter);
+  for(const a of frame.avatars)assert.ok(STORY_CAST[a.i]?.id,chapter);
  }
 });
 test('documentary excerpts are attributed to speakers, original publication, and sections',()=>{
@@ -81,12 +78,12 @@ test('wedding excerpt stages the two documented characters face to face with a t
  assert.ok(Math.abs(a.heading-Math.PI/2)<.01&&Math.abs(b.heading+Math.PI/2)<.01);
  assert.ok(frame.cameraPosition.z<frame.cameraTarget.z);
 });
-test('the only guest label is exactly Jakub (guest), in every language and fallback',()=>{
+test('the only guest label is exactly Jakub (guest), in every language and the 3D scene',()=>{
  for(const lang of ['cs','en','de','es']){
   assert.match(CHAPTERS[5][lang][1],/Jakub \(guest\)/);
   assert.doesNotMatch(CHAPTERS[5][lang][1],/Pachocki/);
  }
- assert.match(illustration('wedding'),/Jakub \(guest\)/);
+ assert.ok(storyFrame(5,.5).avatars.some(a=>STORY_CAST[a.i].id==='Jakub (guest)'));
 });
 
 import {SENTENCE_BOUNDARIES} from '../story-caption-timing.mjs';

@@ -66,6 +66,7 @@ function fabricMap(color,ornament,pattern=1){
 function cloth(color,accent,pattern=1){return fabricMap(color,accent,pattern)||material(color,{side:T.DoubleSide});}
 const brocadeOrder=['Lead','Fermat','Bohr','Darwin','Hooke','Turing','Averroes','Beauvoir','Copernicus','Faraday','Hilbert','Hume','Laplace','Linnaeus','Popper','Russell','Volta','Jakub (guest)'];
 let brocadeImage;
+export function characterTexturesReady(){return brocadeImage?.catch(()=>null)||Promise.resolve(null);}
 function atlasSilk(person,base){
  if(typeof document==='undefined'||typeof Image==='undefined')return base;
  const index=brocadeOrder.indexOf(person.id);if(index<0)return base;

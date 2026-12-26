@@ -68,13 +68,13 @@ export function storyFrame(chapter,progress,cue,cueProgress=0,local=0,reduced=fa
  return {avatars,cameraPosition:xyz(wide),cameraTarget:xyz(focus),focus:{x:focus[0],z:focus[2]}};
 }
 export function createStoryDirector(host,{onFallback=()=>{}}={}){
- const surface=document.createElement('div');surface.className='el-three-stage';
+ const surface=document.createElement('div');surface.className='el-three-stage';surface.hidden=true;
  const canvas=document.createElement('canvas'),overlay=document.createElement('canvas');
  canvas.className='el-three-canvas';overlay.className='el-three-overlay';
  canvas.setAttribute('aria-hidden','true');overlay.setAttribute('aria-hidden','true');
  surface.append(canvas,overlay);host.append(surface);
  const context=overlay.getContext('2d',{alpha:true});
- let renderer=null,disposed=false,failed=false,observer=null,width=0,height=0,prevWall=0,lastChapter=-1,previous=null;
+ let renderer=null,ready=false,disposed=false,failed=false,observer=null,width=0,height=0,prevWall=0,lastChapter=-1,previous=null;
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
  const resize=()=>{
   if(!renderer||disposed)return;
@@ -92,12 +92,12 @@ export function createStoryDirector(host,{onFallback=()=>{}}={}){
  const fallback=err=>{if(disposed||failed)return;failed=true;surface.hidden=true;renderer?.dispose();renderer=null;onFallback(err);};
  // Importing dynamically keeps article/voice data usable in Node tests and
  // avoids initializing any WebGL scene before the user presses Play.
- import('./world3d.mjs').then(({createWorldRenderer})=>{
-  if(disposed)return;renderer=createWorldRenderer({canvas,overlay:context,cast:STORY_CAST,locations:[],detail:true});resize();
+ import('./world3d.mjs?v=9').then(async ({createWorldRenderer})=>{
+  if(disposed)return;renderer=createWorldRenderer({canvas,overlay:context,cast:STORY_CAST,locations:[],detail:true});resize();await renderer.ready;if(disposed)return;ready=true;
   if(typeof ResizeObserver==='function'){observer=new ResizeObserver(resize);observer.observe(host);}
  }).catch(fallback);
  function render(chapter,p,cue,cueProgress,local,playing,globalTime=0){
-  if(!renderer||disposed||failed)return false;
+  if(!renderer||!ready||disposed||failed)return false;
   const now=performance.now();
   const changed=chapter!==lastChapter;
   const minInterval=renderer.mode==='software'?100:33;
@@ -115,7 +115,7 @@ export function createStoryDirector(host,{onFallback=()=>{}}={}){
   }
   try{
    renderer.render({avatars:shot.avatars,now:globalTime,playing:false,g:{x:shot.focus.x,z:shot.focus.z,y:0,flight:false},camX:shot.focus.x,camZ:shot.focus.z,camY:0,view:{yaw:0,pitch:.32,distance:11},effect:null,translate:k=>k,dt,storyMode:true,cameraPosition:shot.cameraPosition,cameraTarget:shot.cameraTarget});
-   prevWall=now;lastChapter=chapter;previous={...shot,globalTime};return true;
+   surface.hidden=false;prevWall=now;lastChapter=chapter;previous={...shot,globalTime};return true;
   }catch(e){fallback(e);return false;}
  }
  return {render,dispose(){disposed=true;observer?.disconnect();renderer?.dispose();renderer=null;surface.remove();},get mode(){return renderer?.mode||'loading';}};

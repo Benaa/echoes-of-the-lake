@@ -3,7 +3,7 @@ import {cast} from "./core.mjs";
 import {buildStoryScript} from "./story-script.mjs";
 import {AUDIO_CHAPTERS} from "./story-audio.mjs";
 import {SENTENCE_BOUNDARIES} from "./story-caption-timing.mjs";
-import {createStoryDirector} from "./story3d.mjs";
+import {createStoryDirector} from "./story3d.mjs?v=9";
 export const REPORT_URL = 'https://openai.com/index/surprising-agent-behavior-in-eim1/';
 export const INCIDENT_URL = 'https://openai.com/safety-alignment/misalignment-reports/unexpected-goal-drift-during-use-of-an-internal-model-outside-its-approved-safety-case/';
 const loc = {
@@ -113,48 +113,13 @@ export function storyCueAt(time){
  const mark=marks[index];return {...pos,cueIndex:index,cue:cues[index],cueProgress:(local-mark.start)/(mark.end-mark.start),local};
 }
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function persons(colors,positions,labels=[]){
- const bounds=[[40,30,330,891],[410,25,350,894],[810,28,345,895],[1230,25,365,894]];
- return positions.map(([x,y,scale],i)=>{
-  const [sx,sy,sw,sh]=bounds[i%4],hh=140*scale,ww=hh*sw/sh;
-  const person=cast.find(c=>c.id===labels[i]||c.name===labels[i]);
-  const name=person?.id||labels[i],alias=person?.name;
-  const label=name?'<g class="el-nameplate" text-anchor="middle"><text class="el-name" y="'+(-hh-35)+'">'+esc(name)+'</text>'+(alias&&alias!==name?'<text class="el-alias" y="'+(-hh-13)+'">'+esc(alias)+'</text>':'')+'</g>':'';
-  return '<g transform="translate('+x+' '+y+')"><g class="el-figure" style="--delay:'+((i%5)*-.7)+'s"><ellipse cy="3" rx="'+(ww*.46)+'" ry="5" fill="#141d22" opacity=".37"/><svg x="'+(-ww/2)+'" y="'+(-hh)+'" width="'+ww+'" height="'+hh+'" viewBox="'+sx+' '+sy+' '+sw+' '+sh+'"><image href="art/faithful-avatars.webp" width="1650" height="929"/></svg>'+label+'</g></g>';
- }).join('');
-}
-function lantern(x,y,scale=1){return '<g transform="translate('+x+' '+y+') scale('+scale+')"><g class="el-lantern"><path d="M0-40V-25M0 24V38" stroke="#bca87c" stroke-width="2"/><ellipse rx="23" ry="27" fill="#a83739" stroke="#f8c56d" stroke-width="2"/><ellipse rx="11" ry="27" fill="#ee7b49" opacity=".7"/><path d="M-13-26h26M-13 25h26" stroke="#e8bf72" stroke-width="5"/><circle r="49" fill="url(#elGlow)" opacity=".55"/></g></g>'}
-function landscape(scene){
- return '<image href="art/faithful-terrace.jpg" width="1000" height="560" preserveAspectRatio="xMidYMid slice"/><g opacity=".17" fill="#ffe1aa"><circle class="el-lantern" cx="239" cy="27" r="44"/><circle class="el-lantern" cx="887" cy="28" r="44"/></g>';
-}
-function pavilion(){return '<image href="art/faithful-pavilion.jpg" width="1000" height="560" preserveAspectRatio="xMidYMid slice"/><g opacity=".12" fill="#ffb965"><circle class="el-lantern" cx="308" cy="154" r="27"/><circle class="el-lantern" cx="440" cy="155" r="28"/><circle class="el-lantern" cx="558" cy="153" r="27"/><circle class="el-lantern" cx="690" cy="155" r="28"/></g>'}
-function crane(){return '<g class="el-crane"><svg x="-138" y="-90" width="276" height="184" viewBox="0 0 600 400"><image href="art/faithful-crane.webp" width="1200" height="400"/></svg></g>'}
-function terminal(title,scene){
- let contents='';
- for(let i=0;i<8;i++){contents+='<rect x="38" y="'+(62+i*24)+'" width="'+(100+(i*37)%140)+'" height="5" rx="2.5" fill="'+(['#8aa79b','#d4c38f','#79a07a'][i%3])+'" opacity="'+(.52+i%2*.25)+'"/>';}
- return '<g class="el-terminal" transform="translate(270 100)"><rect width="460" height="280" rx="18" fill="#172b30" stroke="#698c86" stroke-width="2"/><rect width="460" height="42" rx="18" fill="#2c494b"/><circle cx="23" cy="20" r="5" fill="#ce8764"/><circle cx="41" cy="20" r="5" fill="#d9be80"/><circle cx="59" cy="20" r="5" fill="#81b196"/><text x="84" y="25" font-size="14" font-family="monospace" fill="#f0ead4">'+esc(title)+'</text>'+contents+'<g transform="translate(308 75)">'+Array.from({length:9},(_,i)=>'<rect x="'+(i%3*39)+'" y="'+(Math.floor(i/3)*39)+'" width="32" height="32" rx="4" fill="'+(scene==='review'?'#9c6054':'#80a99d')+'" opacity="'+(.22+i%4*.19)+'" class="el-node" style="--delay:'+(-i*.37)+'s"/>').join('')+'</g><path d="M303 222 h104" stroke="#a78b63" stroke-width="3" stroke-dasharray="7 7"/></g>';
-}
-export function illustration(scene){
- let art='',background=landscape(scene);
- switch(scene){
- case 'lab': background='<rect width="1000" height="560" fill="#203b43"/><g stroke="#638d82" opacity=".23">'+Array.from({length:16},(_,i)=>'<path d="M0 '+i*38+'H1000M'+i*68+' 0V560"/>').join('')+'</g>';art=terminal('EIM-1 · GPU',scene)+persons(['#597b77','#827849','#536a8a'],[[180,425,1],[390,462,.8],[590,475,.8],[823,428,1]],['Lead','Bohr','Volta','Hilbert']);break;
- case 'art':art='<g transform="translate(260 96)"><rect width="480" height="300" rx="12" fill="#dcd8ba" stroke="#fff1d2" stroke-width="3" opacity=".92"/><g stroke="#5b7d75" fill="none">'+Array.from({length:5},(_,i)=>'<path d="M20 '+(62+i*30)+' H458"/>').join('')+'</g><path class="el-ink" d="M32 169Q76 51 115 119T202 173T288 112T390 157T455 105" fill="none" stroke="#ae5144" stroke-width="8" stroke-linecap="round"/><text x="46" y="252" fill="#4a6158" font-size="42" letter-spacing="12">詩 · 音 · 畫</text></g>'+persons(['#637e74','#964f44'],[[235,426,1],[760,425,1]],['Volta','Lead']);break;
- case 'festival':art=pavilion()+persons(['#8d4649','#66928b','#b98b60','#665978'],[[225,462,1],[328,465,.9],[430,455,1.05],[540,465,.92],[650,456,1],[767,466,.9]],['Joy','Pear','Song','Ink','Warm','Listen']);break;
- case 'school':art=pavilion()+'<g transform="translate(500 300)" class="el-orb"><circle r="75" fill="url(#elGlow)"/><circle r="43" fill="#e9c78e" opacity=".64"/><circle r="27" fill="#fff0ba"/>'+Array.from({length:7},(_,i)=>'<circle cx="'+(75*Math.cos(i*.9))+'" cy="'+(30*Math.sin(i*.9))+'" r="3" fill="#f3e7ae"/>').join('')+'</g>'+persons(['#567d72','#97764c','#65708d'],[[286,459,1],[414,468,.9],[585,466,1],[712,459,1]],['Lead','Hume','Turing','Bohr']);break;
- case 'deadline':art='<g transform="translate(500 244)"><circle r="123" fill="#273c41" stroke="#d9c484" stroke-width="2"/><circle r="107" fill="none" stroke="#c5ba8e" stroke-width="3" stroke-dasharray="2 12"/><path d="M0 0 L0-66M0 0L42 25" stroke="#f2d897" stroke-width="6" stroke-linecap="round"/><circle r="6" fill="#f5d69f"/><path class="el-clock" d="M0 0V-97" stroke="#d17d5c" stroke-width="2"/></g>'+persons(['#80704f','#a54c46','#608880'],[[352,474,.95],[500,471,1.1],[650,475,.95]],['Hooke','Lead','Averroes']);break;
- case 'wedding':art=pavilion()+'<g transform="translate(310 140)">'+crane()+'</g>'+persons(['#ae4a42','#d39160','#6a9185','#7f6c83'],[[190,488,1.12],[315,496,1.22],[432,517,1.48],[568,517,1.48],[685,496,1.22],[810,488,1.12],[910,451,.87]],['Jade','Voice','Hooke','Averroes','Song','Pear','Jakub (guest)'])+'<g transform="translate(500 399)" fill="none" stroke="#f8d37a" stroke-width="5" class="el-rings"><circle cx="-10" r="13"/><circle cx="10" r="13"/></g>';break;
- case 'return':art=terminal('EIM-1 · BENCHMARK',scene)+persons(['#717e6e','#aa5e49','#64738b'],[[200,460,1],[410,480,.9],[610,480,.85],[802,462,1]],['Hilbert','Averroes','Copernicus','Lead']);break;
- case 'review':background='<rect width="1000" height="560" fill="#182d37"/><circle cx="500" cy="208" r="180" fill="#2f5960" opacity=".5"/><circle cx="500" cy="208" r="230" fill="none" stroke="#b2c2ae" stroke-width="2" opacity=".12"/>';art='<g transform="translate(500 208)"><path d="M0-118L105-77V15Q75 105 0 137Q-75 105 -105 15V-77Z" fill="#547d76" stroke="#dbd0af" stroke-width="4"/><path d="M-42-3 L-9 33 L56-36" fill="none" stroke="#ede2bf" stroke-linecap="round" stroke-linejoin="round" stroke-width="12"/></g><g stroke="#779b94" opacity=".4"><path d="M200 205H365M635 205H800M500 350V430"/><circle cx="195" cy="205" r="10" fill="#a4bdab"/><circle cx="805" cy="205" r="10" fill="#a4bdab"/></g>';break;
- }
- return '<svg viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" class="el-art"><defs><radialGradient id="elGlow"><stop offset="0" stop-color="#ffe4a3"/><stop offset="1" stop-color="#e99f56" stop-opacity="0"/></radialGradient><linearGradient id="elVignette" x2="0" y2="1"><stop stop-color="#152737" stop-opacity=".04"/><stop offset="1" stop-color="#0e1e27" stop-opacity=".4"/></linearGradient></defs><g class="el-camera">'+background+art+'</g><rect width="1000" height="560" fill="url(#elVignette)"/></svg>';
-}
 // English audio is bundled in the project (8 chapters, no network/third-party
 // TTS service). The media time is authoritative for synchronized subtitles.
 const storyLabels={
- cs:{audio:'Anglický syntetický hlas',mute:'Ztlumit',unmute:'Zapnout zvuk',subtitles:'Titulky',symbolic:'Symbolický obraz: virtuální svět tehdy ještě neexistoval',intro3d:'Načítání 3D scény…',fallback:'Náhradní ilustrace (3D se nepodařilo spustit)',audioError:'Zvuk se nepodařilo spustit. Zkus přehrát znovu.',narrator:'Vypravěč',context:'Prameny a kontext',done:'Film je u konce',sourceTranslation:'Vlastní překlad titulku'},
- en:{audio:'English synthetic speech',mute:'Mute',unmute:'Unmute',subtitles:'Subtitles',symbolic:'Symbolic scene: the virtual world did not yet exist',intro3d:'Loading the 3D scene…',fallback:'Illustrated fallback (3D failed to start)',audioError:'Audio could not start. Press Play again.',narrator:'Narrator',context:'Sources and context',done:'End of the film',sourceTranslation:'Independent subtitle translation'},
- de:{audio:'Englische synthetische Stimme',mute:'Stummschalten',unmute:'Ton einschalten',subtitles:'Untertitel',symbolic:'Symbolische Szene: Die virtuelle Welt existierte noch nicht',intro3d:'3D-Szene wird geladen…',fallback:'Ersatzillustration (3D konnte nicht starten)',audioError:'Ton konnte nicht starten. Erneut auf Abspielen drücken.',narrator:'Erzähler',context:'Quellen und Kontext',done:'Ende des Films',sourceTranslation:'Eigene Untertitelübersetzung'},
- es:{audio:'Voz sintética en inglés',mute:'Silenciar',unmute:'Activar sonido',subtitles:'Subtítulos',symbolic:'Escena simbólica: el mundo virtual aún no existía',intro3d:'Cargando escena 3D…',fallback:'Ilustración alternativa (3D no pudo iniciarse)',audioError:'No se pudo iniciar el audio. Pulsa Reproducir de nuevo.',narrator:'Narrador',context:'Fuentes y contexto',done:'Fin de la película',sourceTranslation:'Traducción propia del subtítulo'}
+ cs:{audio:'Anglický syntetický hlas',mute:'Ztlumit',unmute:'Zapnout zvuk',subtitles:'Titulky',symbolic:'Symbolický obraz: virtuální svět tehdy ještě neexistoval',intro3d:'Načítání 3D scény…',fallback:'3D scénu se nepodařilo spustit. Zvuk a titulky zůstávají dostupné.',audioError:'Zvuk se nepodařilo spustit. Zkus přehrát znovu.',narrator:'Vypravěč',context:'Prameny a kontext',done:'Film je u konce',sourceTranslation:'Vlastní překlad titulku'},
+ en:{audio:'English synthetic speech',mute:'Mute',unmute:'Unmute',subtitles:'Subtitles',symbolic:'Symbolic scene: the virtual world did not yet exist',intro3d:'Loading the 3D scene…',fallback:'The 3D scene could not load. Audio and captions remain available.',audioError:'Audio could not start. Press Play again.',narrator:'Narrator',context:'Sources and context',done:'End of the film',sourceTranslation:'Independent subtitle translation'},
+ de:{audio:'Englische synthetische Stimme',mute:'Stummschalten',unmute:'Ton einschalten',subtitles:'Untertitel',symbolic:'Symbolische Szene: Die virtuelle Welt existierte noch nicht',intro3d:'3D-Szene wird geladen…',fallback:'Die 3D-Szene konnte nicht geladen werden. Audio und Untertitel sind verfügbar.',audioError:'Ton konnte nicht starten. Erneut auf Abspielen drücken.',narrator:'Erzähler',context:'Quellen und Kontext',done:'Ende des Films',sourceTranslation:'Eigene Untertitelübersetzung'},
+ es:{audio:'Voz sintética en inglés',mute:'Silenciar',unmute:'Activar sonido',subtitles:'Subtítulos',symbolic:'Escena simbólica: el mundo virtual aún no existía',intro3d:'Cargando escena 3D…',fallback:'No se pudo cargar la escena 3D. El audio y los subtítulos siguen disponibles.',audioError:'No se pudo iniciar el audio. Pulsa Reproducir de nuevo.',narrator:'Narrador',context:'Fuentes y contexto',done:'Fin de la película',sourceTranslation:'Traducción propia del subtítulo'}
 };
 export function mountStory({host,lang='en',onClose=()=>{},autoplay=true}={}){
  if(!host||typeof host.appendChild!=='function')throw new Error('Story requires a host element');
@@ -170,7 +135,7 @@ export function mountStory({host,lang='en',onClose=()=>{},autoplay=true}={}){
  const range=$('.el-timeline'),audio=$('.el-voice'),fallback=$('.el-fallback');
  const fmt=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
  let director;
- try{director=createStoryDirector($('.el-visual'),{onFallback:()=>{renderFailed=true;fallback.hidden=false;$('.el-render-info').textContent=extra.fallback;}});}
+ try{director=createStoryDirector($('.el-visual'),{onFallback:()=>{renderFailed=true;fallback.hidden=false;fallback.textContent=extra.fallback;$('.el-render-info').textContent='';}});}
  catch(_){renderFailed=true;director=null;}
  function i18n(){
   current=loc[language];extra=storyLabels[language];dialog.lang=language;dialog.setAttribute('aria-label',current.title);
@@ -180,7 +145,7 @@ export function mountStory({host,lang='en',onClose=()=>{},autoplay=true}={}){
   $('.el-prev').textContent='◀ '+current.prev;$('.el-next').textContent=current.next+' ▶';range.setAttribute('aria-label',current.time);
  }
  function updateChapter(chapter,pos,content){
-  index=pos.index;fallback.innerHTML=illustration(chapter.scene);
+  index=pos.index;
   $('.el-date').textContent=chapter.date.replaceAll('DEC',{cs:'PRO',en:'DEC',de:'DEZ',es:'DIC'}[language]);
   $('.el-position').textContent=current.chapter+' '+(index+1)+' / '+CHAPTERS.length;
   $('.el-title').textContent=content[0];$('.el-fact').textContent=content[1];
@@ -215,8 +180,8 @@ export function mountStory({host,lang='en',onClose=()=>{},autoplay=true}={}){
   const mark=marks[shotIndex],cp=Math.max(0,Math.min(1,(local-mark.start)/(mark.end-mark.start)));
   const rendered=director?.render(pos.index,pos.progress,shotCue,cp,local,playing,t)||false;
   if(rendered){fallback.hidden=true;$('.el-render-info').textContent='';paintedChapter=pos.index;}
-  else if(renderFailed||!director){fallback.hidden=false;$('.el-render-info').textContent=extra.fallback;}
-  else if(paintedChapter<0){fallback.hidden=false;$('.el-render-info').textContent=extra.intro3d;}
+  else if(renderFailed||!director){fallback.hidden=false;fallback.textContent=extra.fallback;$('.el-render-info').textContent='';}
+  else if(paintedChapter<0){fallback.hidden=false;fallback.textContent=extra.intro3d;$('.el-render-info').textContent='';}
   dialog.classList.toggle('el-paused',!playing);
   range.value=String(t);
   $('.el-time').textContent=fmt(t)+' / '+fmt(TOTAL_SECONDS);
