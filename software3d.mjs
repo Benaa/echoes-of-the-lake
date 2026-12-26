@@ -11,7 +11,7 @@ function clipNear(points){
  return out;
 }
 export function cameraProject(point,w,h,fov){if(point[2]<near)return null;const f=h/(2*Math.tan(fov*Math.PI/360));return[w/2+point[0]*f/point[2],h/2-point[1]*f/point[2]]}
-export function createSoftwareRenderer(ctx){
+export function createSoftwareRenderer(ctx,{maxWidth=760,maxHeight=510}={}){
  let width=1,height=1,RW=1,RH=1,buffer,zbuffer,frame,rgba;
  const rasterCanvas=document.createElement('canvas'),out=rasterCanvas.getContext('2d',{alpha:false});
  const geometryCache=new WeakMap(),meshCache=new WeakMap(),textureCache=new WeakMap(),proxyCache=new Map();
@@ -57,7 +57,7 @@ export function createSoftwareRenderer(ctx){
  }
  function viewPoint(x,y,z,m){const e=m.elements;return[e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],-(e[2]*x+e[6]*y+e[10]*z+e[14])]}
  function resize(w,h){
-  width=w;height=h;const s=Math.min(1,760/w,510/h);RW=Math.max(160,Math.round(w*s));RH=Math.max(120,Math.round(h*s));
+  width=w;height=h;const s=Math.min(1,maxWidth/w,maxHeight/h);RW=Math.max(160,Math.round(w*s));RH=Math.max(120,Math.round(h*s));
   rasterCanvas.width=RW;rasterCanvas.height=RH;frame=out.createImageData(RW,RH);rgba=frame.data;buffer=new Uint32Array(rgba.buffer);zbuffer=new Float32Array(RW*RH);
  }
  const pack=(r,g,b)=>0xff000000|(Math.min(255,b|0)<<16)|(Math.min(255,g|0)<<8)|Math.min(255,r|0);
@@ -65,13 +65,13 @@ export function createSoftwareRenderer(ctx){
   const ps=tri.map(p=>{const z=1/p[2];return[RW/2+p[0]*f*z,RH/2-p[1]*f*z,z,p[3]*z,p[4]*z,p[5]*z]});
   let [a,b,c]=ps;
   let area=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
-  if(Math.abs(area)<.20||area>0&&mat.side!==T.DoubleSide)return;
+  if(Math.abs(area)<(mat.userData.fineDetail?.001:.20)||area>0&&mat.side!==T.DoubleSide)return;
   if(area<0){const t=b;b=c;c=t;area=-area;}
   const minx=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),maxx=Math.min(RW-1,Math.ceil(Math.max(a[0],b[0],c[0]))),
   miny=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),maxy=Math.min(RH-1,Math.ceil(Math.max(a[1],b[1],c[1])));
   if(minx>maxx||miny>maxy)return;
   const d0x=b[1]-c[1],d0y=c[0]-b[0],d1x=c[1]-a[1],d1y=a[0]-c[0],d2x=a[1]-b[1],d2y=b[0]-a[0],invA=1/area;
-  const depth=3/(a[2]+b[2]+c[2]),fog=1-Math.exp(-depth*depth*.000078),mix=1-fog;
+  const depth=3/(a[2]+b[2]+c[2]),fog=1-Math.exp(-depth*depth*.000045),mix=1-fog;
   const fr=fog*fogColor[0],fg=fog*fogColor[1],fb=fog*fogColor[2],
    br=base[0]*mix,bg=base[1]*mix,bb=base[2]*mix;
   const map=tex?.map,rx=map?.repeat.x||1,ry=map?.repeat.y||1,ox=map?.offset.x||0,oy=map?.offset.y||0;
@@ -111,7 +111,7 @@ export function createSoftwareRenderer(ctx){
    v.copy(data.sphere.center).applyMatrix4(mesh.matrixWorld);const center=viewPoint(v.x,v.y,v.z,m),e=mesh.matrixWorld.elements,
    radius=data.sphere.radius*Math.max(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]));
    if(center[2]+radius<near||center[2]-radius>230)return;
-   if(center[2]>radius&&f*radius/(center[2]-radius)<.7)return;
+   if(center[2]>radius&&f*radius/(center[2]-radius)<(mat.userData.fineDetail?.25:.7))return;
    if(center[2]>radius&&(Math.abs(center[0])*f>RW*.5*center[2]+radius*(f+RW*.5)||Math.abs(center[1])*f>RH*.5*center[2]+radius*(f+RH*.5)))return;
    const entry={mesh,mat,data,depth:center[2]};(mat.transparent?transparent:opaque).push(entry);
   });
@@ -130,7 +130,7 @@ export function createSoftwareRenderer(ctx){
   for(const sprite of glow){v.setFromMatrixPosition(sprite.matrixWorld);const p=viewPoint(v.x,v.y,v.z,m),screen=cameraProject(p,width,height,camera.fov);if(!screen)continue;
    const r=clamp(height*1.1/p[2],4,100);if(screen[0]<-r||screen[0]>width+r||screen[1]<-r||screen[1]>height+r)continue;
    const px=Math.round(screen[0]*RW/width),py=Math.round(screen[1]*RH/height);if(px>=0&&px<RW&&py>=0&&py<RH&&zbuffer[py*RW+px]>1/p[2]+.025)continue;
-   let gr=ctx.createRadialGradient(screen[0],screen[1],0,screen[0],screen[1],r);gr.addColorStop(0,'#ffd08d7a');gr.addColorStop(.3,'#ffb25a42');gr.addColorStop(1,'#ffab4b00');ctx.fillStyle=gr;ctx.fillRect(screen[0]-r,screen[1]-r,r*2,r*2);
+   ctx.save();ctx.globalAlpha=sprite.material.opacity;let gr=ctx.createRadialGradient(screen[0],screen[1],0,screen[0],screen[1],r);gr.addColorStop(0,'#ffd08d7a');gr.addColorStop(.3,'#ffb25a42');gr.addColorStop(1,'#ffab4b00');ctx.fillStyle=gr;ctx.fillRect(screen[0]-r,screen[1]-r,r*2,r*2);ctx.restore();
   }
  }
  return{resize,render,dispose(){}};

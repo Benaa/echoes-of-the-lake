@@ -68,3 +68,51 @@
 .el-documentary-quote+.el-documentary-quote{border-top:1px solid #ffffff24;margin-top:8px;padding-top:7px}
 .el-original-text{font-size:16px;line-height:1.4}
 @media(max-width:600px){.el-name{font-size:26px}.el-alias{font-size:18px}.el-original-text{font-size:14px}}
+
+/* Documentary viewport: actual shared-world meshes, separate 2D labels and
+   captions. The illustration remains only a temporary/error fallback. */
+.el-story .el-shell{max-width:1180px}
+.el-story-header-actions{display:flex;align-items:end;gap:8px;flex-shrink:0}
+.el-sub-choice{display:grid;gap:3px;font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:#d9c89e}
+.el-language{font:600 13px/1.2 system-ui,sans-serif;min-height:39px;padding:7px 10px;background:#1a3e3d;color:#fff4db;border:1px solid #9fa58d;border-radius:8px}
+.el-frame .el-visual{position:relative;height:min(60vh,650px);min-height:230px;aspect-ratio:auto;background:#243538;overflow:hidden}
+.el-fallback,.el-three-stage{position:absolute;inset:0;display:block;width:100%;height:100%}
+.el-three-stage{z-index:1}
+.el-three-stage canvas{position:absolute!important;inset:0!important;display:block;width:100%!important;height:100%!important;touch-action:auto}
+.el-three-stage canvas[hidden],.el-fallback[hidden],.el-three-stage[hidden]{display:none!important}
+.el-frame-caption{z-index:3}
+.el-era,.el-render-info{position:absolute;z-index:3;text-align:center;left:50%;transform:translateX(-50%);pointer-events:none}
+.el-era{top:12px;padding:6px 11px;background:#132b2dc9;color:#ffe9ac;border:1px solid #b5bc9066;border-radius:6px;font-size:12px;max-width:53%;line-height:1.35}
+.el-render-info{top:46px;color:#d8e6d6;padding:3px 8px;border-radius:5px;font-size:11px;background:#142b2ab9}
+.el-render-info:empty{display:none}
+.el-film-subtitle{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);width:min(90%,880px);z-index:4;padding:11px 17px;border-radius:9px;background:#0b141ce6;box-shadow:0 6px 25px #040a1078;text-align:center;pointer-events:none}
+.el-film-speaker{color:#f5cd91;text-transform:none;font-weight:650;font-size:clamp(11px,1.15vw,14px);line-height:1.35;margin-bottom:5px}
+.el-film-text{font:500 clamp(16px,1.75vw,24px)/1.32 system-ui,sans-serif;color:#fffbed;text-shadow:0 1px 3px #000;white-space:normal}
+.el-controls{grid-template-columns:auto auto auto minmax(100px,1fr) auto auto}
+.el-audio-status{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:12px;color:#cbdbce;margin:-4px 1px 7px}
+.el-audio-error{color:#ffd0a2}
+.el-context{margin-top:7px;color:#d9e3ce}
+.el-context summary{cursor:pointer;font-size:13px;font-weight:600;color:#edd09d}
+.el-context .el-quote{margin-top:9px}
+.el-context .el-sources{margin-top:12px}
+.el-caption{margin-top:9px}
+@media(min-width:1000px){.el-frame .el-visual{height:min(64vh,640px)}}
+@media(max-width:600px){
+ .el-story .el-header{gap:5px;align-items:center}
+ .el-story-header-actions{gap:4px}
+ .el-sub-choice{font-size:9px;letter-spacing:0}
+ .el-language{max-width:90px;font-size:11px;padding:5px 6px;min-height:33px}
+ .el-exit{min-height:33px!important}
+ .el-frame .el-visual{height:clamp(240px,49vh,425px);min-height:0}
+ .el-era{top:35px;font-size:10px;max-width:90%;width:max-content;padding:4px 6px}
+ .el-render-info{top:62px;font-size:10px}
+ .el-film-subtitle{width:95%;bottom:6px;padding:8px 10px;border-radius:6px}
+ .el-film-text{font-size:clamp(14px,3.8vw,18px)}
+ .el-film-speaker{font-size:10px;margin-bottom:3px}
+ .el-controls{grid-template-columns:repeat(4,1fr);gap:5px}
+ .el-controls .el-mute{grid-column:4;grid-row:1;font-size:10px;padding:4px;line-height:1.15}
+ .el-controls .el-timeline{grid-column:1/4;grid-row:2}
+ .el-time{grid-column:4;grid-row:2}
+ .el-audio-status{font-size:11px}
+}
+

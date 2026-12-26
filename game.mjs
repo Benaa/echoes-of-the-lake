@@ -76,7 +76,7 @@ function loop(ms){
  if(playing)people.push({i:g.index,x:g.x,z:g.z,y:g.y,heading:g.heading,moving:movement,activity:'player',phase:now,player:true});
  if(playing&&active3d&&world3d){
   if(!story&&(world3d.mode==='gpu'||ms-lastDraw>=48)){world3d.render({avatars:people,now,playing,g,camX,camZ,camY,view,effect,translate:t,dt});lastDraw=ms;}
- }else if(!playing){cinematic.draw({avatars:people,now,playing:false,g,camX:0,camZ:4,effect:null,translate:t});}
+ }else if(!playing&&!story){cinematic.draw({avatars:people,now,playing:false,g,camX:0,camZ:4,effect:null,translate:t});}
  if(playing){let best=Infinity,previous=near;near=-1;for(const n of people){if(n.player)continue;const d=Math.hypot(n.x-g.x,n.z-g.z,(n.y||0)-g.y);if(d<best&&d<4.2){best=d;near=n.i;}}if(previous!==near||ms-lastHUD>=250){refreshHUD();lastHUD=ms;}}
  requestAnimationFrame(loop);
 }
