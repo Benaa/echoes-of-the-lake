@@ -537,7 +537,7 @@ export function createWorldRenderer({canvas,overlay,cast,locations,detail=false}
    const talking=n.activity==='talk'||!!n.speaking,flying=(n.player&&g.flight)||!!n.flying;
    const phase=Number.isFinite(n.phase)?n.phase:now;
    a.body.position.y=(n.y||0)+(flying?Math.sin(now*1.5)*.045:Math.sin(phase*(moving?8:1.8)+n.i)*(moving?.025:.007));
-   poseCharacterRig(a,{phase,now,moving,flying,dancing,talking,vowing:n.activity==='vow',speaker:!!n.speaking,looking:n.activity==='look',age:g.year,i:n.i});
+   poseCharacterRig(a,{phase,now,moving,flying,dancing,talking,vowing:n.activity==='vow',speaker:!!n.speaking,speechAmount:n.speechAmount||0,looking:n.activity==='look',age:g.year,i:n.i});
    a.shade.visible=!flying;a.ring.visible=!!n.player&&!flying;
    a.px=n.x;a.pz=n.z;
   }

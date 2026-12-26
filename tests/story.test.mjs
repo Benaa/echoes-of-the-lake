@@ -88,3 +88,24 @@ test('the only guest label is exactly Jakub (guest), in every language and fallb
  }
  assert.match(illustration('wedding'),/Jakub \(guest\)/);
 });
+
+import {SENTENCE_BOUNDARIES} from '../story-caption-timing.mjs';
+test('estimated sentence boundaries are ordered and four-language caption bands match',()=>{
+ assert.equal(Object.keys(SENTENCE_BOUNDARIES).length,11);
+ assert.equal(STORY_SCRIPT.flat().length,23);
+ for(const [key,bounds] of Object.entries(SENTENCE_BOUNDARIES)){
+  const [ch,c]=key.split(':').map(Number),cue=STORY_SCRIPT[ch][c];
+  let prev=0;
+  for(let n=0;n<bounds.length;n++){
+   const b=bounds[n];assert.ok(b>prev&&b<1);
+   for(const lang of ['cs','en','de','es']){
+    assert.equal(subtitleAt(cue,lang,b-.00001).part,n,key+' '+lang);
+    assert.equal(subtitleAt(cue,lang,b+.00001).part,n+1,key+' '+lang);
+   }prev=b;
+  }
+  for(const lang of ['cs','en','de','es']){
+   const parts=[0,...bounds].map(b=>subtitleAt(cue,lang,b+.00001).text);
+   assert.equal(parts.join(' ').replace(/\s+/g,' ').trim(),cue.text[lang].replace(/\s+/g,' ').trim(),key+' '+lang);
+  }
+ }
+});

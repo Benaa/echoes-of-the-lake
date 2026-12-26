@@ -473,16 +473,25 @@ function makeFacialFeatures(head,person,d,shape){
  const bottom=u=>middle(u)-.0097*edge(u);
  const upperColor=guest?0xb68073:person.id==='Fermat'?0xa83c43:d.skin<0xd0a090?0x986052:0xa85d66;
  const lowerColor=guest?0xc89482:person.id==='Fermat'?0xc75b60:d.skin<0xd0a090?0xb57767:0xc48380;
- mesh(head,facePatch(shape,0,hw,middle,top,{columns:18,rows:3,offset:.005,convex:.002}),lipMaterial(upperColor,d.skin,true));
- mesh(head,facePatch(shape,0,hw,bottom,middle,{columns:18,rows:3,offset:.005,convex:.003}),lipMaterial(lowerColor,d.skin,false));
- const mouthLine=[],weights=[];
- for(let k=0;k<=16;k++){const u=-1+k/8;mouthLine.push([u*hw,middle(u)]);weights.push(.0004+.0006*edge(u));}
- faceRibbon(head,shape,faceFeatureMaterial(guest?0x9d7065:0x8c4c54),mouthLine,weights,.008);
+ // Six conforming mouth shapes are cached in independent groups so both
+ // rasterizers display the same geometry. The actual soundtrack amplitude
+ // chooses the shape during the documentary; a silent listener keeps closed lips.
+ const mouthStates=[];
+ for(let k=0;k<=5;k++){
+  const g=new T.Group();if(k===0)head.add(g);g.visible=k===0;
+  const open=k/5,upper=u=>middle(u)+.0065*open*edge(u),lower=u=>middle(u)-.020*open*edge(u);
+  const lipTop=u=>top(u)+.0065*open*edge(u),lipBottom=u=>bottom(u)-.020*open*edge(u);
+  if(k)mesh(g,facePatch(shape,0,hw,lower,upper,{columns:18,rows:4,offset:.0068,convex:.0006}),faceFeatureMaterial(0x513039));
+  mesh(g,facePatch(shape,0,hw,upper,lipTop,{columns:18,rows:3,offset:.0077,convex:.002}),lipMaterial(upperColor,d.skin,true));
+  mesh(g,facePatch(shape,0,hw,lipBottom,lower,{columns:18,rows:3,offset:.0077,convex:.003}),lipMaterial(lowerColor,d.skin,false));
+  if(k===0){const mouthLine=[],weights=[];for(let j=0;j<=16;j++){const u=-1+j/8;mouthLine.push([u*hw,middle(u)]);weights.push(.0004+.0006*edge(u));}faceRibbon(g,shape,faceFeatureMaterial(guest?0x9d7065:0x8c4c54),mouthLine,weights,.010);}
+  mouthStates.push(g);
+ }
  if(d.ornament==='moon'){
   const pts=[],w=[];for(let i=0;i<=10;i++){let a=Math.PI*.10+i/10*Math.PI*.80;pts.push([.017*Math.cos(a),.145-.014*Math.sin(a)]);w.push(.0038*Math.max(.45,Math.sin(a)));}
   faceRibbon(head,shape,faceFeatureMaterial(0xd0a84a),pts,w,.0047);
  }
- return eyeStates;
+ return {eyeStates,mouthStates};
 }
 
 // Each lock is a tapered, elliptical 3D swept surface with a transported local
@@ -748,7 +757,7 @@ export function makeCharacterRig(person){
  if(!geom.has(loKey))geom.set(loKey,headGeometry(shape,{sides:28,levels:23}));
  const face=mesh(head,geom.get(key),faceMaterial(d.skin,shape,d.style));
  face.userData.softwareGeometry=geom.get(loKey);face.userData.faceSurface=true;
- const eyeStates=makeFacialFeatures(head,person,d,shape),hairs=makeHair(head,d,hair,person);
+ const {eyeStates,mouthStates}=makeFacialFeatures(head,person,d,shape),hairs=makeHair(head,d,hair,person);
  const arms=[],elbows=[];
  for(const side of [-1,1]){
   const arm=new T.Group();arm.position.set(side*.28,1.91,0);arm.rotation.z=side*.19;body.add(arm);arms.push(arm);
@@ -757,9 +766,9 @@ export function makeCharacterRig(person){
  }
  const {legs,knees}=makeLegs(body,skin,d,short,guest);
  compactRigMeshes(body);
- return {body,head,arms,elbows,legs,knees,hairs,lower,design:d,drapes,eyeStates,face,shape};
+ return {body,head,arms,elbows,legs,knees,hairs,lower,design:d,drapes,eyeStates,mouthStates,face,shape};
 }
-export function poseCharacterRig(rig,{phase,now=phase,moving=false,flying=false,dancing=false,talking=false,vowing=false,speaker=false,looking=false,age=0,i=0}={}){
+export function poseCharacterRig(rig,{phase,now=phase,moving=false,flying=false,dancing=false,talking=false,vowing=false,speaker=false,speechAmount=0,looking=false,age=0,i=0}={}){
  const t=phase??0,clock=now??t,walk=Math.sin(t*7.5+i),other=Math.cos(t*7.5+i),tilt=flying?.12:moving?.027:0;
  rig.body.rotation.x=tilt;rig.body.rotation.z=dancing?Math.sin(t*3)*.07:moving?walk*.012:0;
  rig.body.position.y+=moving?.020*Math.abs(other):0;
@@ -775,4 +784,6 @@ export function poseCharacterRig(rig,{phase,now=phase,moving=false,flying=false,
  // A brief deterministic blink; both lashes conform to the front head surface.
  const blink=((clock+i*.47)%5.1+5.1)%5.1,closed=blink>4.91&&blink<5.055;
  rig.eyeStates?.forEach(eye=>{eye.open.visible=!closed;eye.closed.visible=closed;});
+ const mouth=speaker?Math.round(5*limit01(speechAmount)):0;
+ rig.mouthStates?.forEach((shape,k)=>{const active=k===mouth;shape.visible=active;if(active&&!shape.parent)rig.head.add(shape);else if(!active&&shape.parent)shape.removeFromParent();});
 }

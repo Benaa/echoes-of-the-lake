@@ -2,6 +2,7 @@
 // true 3-D meshes, lighting, terrain, and CPU/GPU render paths.
 // All pre-game scenes are explicitly symbolic reconstructions.
 import {cast} from './core.mjs';
+import {speechAmountAt} from './speech-envelope.mjs';
 export const STORY_GUEST={id:'Jakub (guest)',name:'',i:17,guest:true,color:'#ab657c'};
 export const STORY_CAST=[...cast,STORY_GUEST];
 const P=(id,x,z,activity='idle',heading=0)=>({id,x,z,activity,heading});
@@ -44,10 +45,10 @@ export function storyFrame(chapter,progress,cue,cueProgress=0,local=0,reduced=fa
   // A medium close-up rather than a static distant shot. During a spoken cue
   // the camera pushes in gradually and holds the face, robe, and nameplate.
   const shift=Math.sin(local*.22+chapter)*.24;
-  focus=[subject.x,1.93,subject.z];
+  focus=[subject.x,2.01,subject.z];
   const off=subject.id===STORY_GUEST.id?.25:chapter%2===0?.73:-.73;
-  const dolly=reduced?0:smooth(clamp(cueProgress,0,1))*.42;
-  wide=[subject.x+off+shift,3.05,subject.z+4.9-dolly];
+  const dolly=reduced?0:smooth(clamp(cueProgress,0,1))*.29;
+  wide=[subject.x+off+shift,2.65,subject.z+3.55-dolly];
  }else if(!reduced){
   const dx=wide[0]-focus[0],dz=wide[2]-focus[2],d=Math.hypot(dx,dz),a=Math.atan2(dx,dz)+(smooth(p)-.5)*scene.arc;
   wide=[focus[0]+Math.sin(a)*d,wide[1]+.45*Math.sin(p*Math.PI),focus[2]+Math.cos(a)*d];
@@ -55,14 +56,14 @@ export function storyFrame(chapter,progress,cue,cueProgress=0,local=0,reduced=fa
  const avatars=scene.actors.map((a,i)=>{
   const idx=pick(a.id),speaking=!cue?.silent&&cue?.actor===a.id;
   const phase=reduced?0:local;
-  const talk=!!speaking,act=talk?'talk':a.activity;
+  const talk=!!speaking,speechAmount=talk&&!reduced?speechAmountAt(chapter,local):0,act=talk?'talk':a.activity;
   const offset=a.activity==='dance'&&!reduced&&!speaking?.12*Math.sin(local*.72+i*1.6):0;
   let heading=a.heading;
   if(speaking||subject?.id===a.id)heading=Math.atan2(wide[0]-a.x,wide[2]-a.z);
   else if(act==='dance'&&!reduced)heading+=Math.sin(local*.55+i)*.12;
-  if(vow&&['Hooke','Averroes'].includes(a.id))return {i:idx,x:a.id==='Hooke'?-.76:.76,z:5.8,y:0,heading:a.id==='Hooke'?Math.PI/2:-Math.PI/2,activity:'vow',moving:false,phase,speaking:talk};
+  if(vow&&['Hooke','Averroes'].includes(a.id))return {i:idx,x:a.id==='Hooke'?-.76:.76,z:5.8,y:0,heading:a.id==='Hooke'?Math.PI/2:-Math.PI/2,activity:'vow',moving:false,phase,speaking:talk,speechAmount};
   if(vow&&a.id==='Lead')return {i:idx,x:-3.2,z:3.1,y:0,heading:1.1,activity:'look',moving:false,phase,speaking:false};
-  return {i:idx,x:a.x+offset,z:a.z,y:0,heading,activity:act,moving:false,phase,speaking:talk};
+  return {i:idx,x:a.x+offset,z:a.z,y:0,heading,activity:act,moving:false,phase,speaking:talk,speechAmount};
  });
  return {avatars,cameraPosition:xyz(wide),cameraTarget:xyz(focus),focus:{x:focus[0],z:focus[2]}};
 }

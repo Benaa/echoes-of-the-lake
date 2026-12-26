@@ -2,6 +2,7 @@
 import {cast} from "./core.mjs";
 import {buildStoryScript} from "./story-script.mjs";
 import {AUDIO_CHAPTERS} from "./story-audio.mjs";
+import {SENTENCE_BOUNDARIES} from "./story-caption-timing.mjs";
 import {createStoryDirector} from "./story3d.mjs";
 export const REPORT_URL = 'https://openai.com/index/surprising-agent-behavior-in-eim1/';
 export const INCIDENT_URL = 'https://openai.com/safety-alignment/misalignment-reports/unexpected-goal-drift-during-use-of-an-internal-model-outside-its-approved-safety-case/';
@@ -73,6 +74,8 @@ export function chapterAt(time){
 // Subtitle segments are timed from the measured speech cue. Long passages
 // split at sentence boundaries, in the same relative order in each language.
 const segmentCache=new WeakMap();
+const cueTiming=new WeakMap();
+STORY_SCRIPT.forEach((chapter,i)=>chapter.forEach((cue,j)=>{if(SENTENCE_BOUNDARIES[i+':'+j])cueTiming.set(cue,{key:i+':'+j,bounds:SENTENCE_BOUNDARIES[i+':'+j]});}));
 export function subtitleAt(cue,language,progress){
  const text=cue.text[language]||cue.text.en;
  const split=(str,lang)=>{
@@ -80,8 +83,23 @@ export function subtitleAt(cue,language,progress){
   return str.split(/(?<=[!?]|(?<!\d)\.)\s+/).filter(Boolean);
  };
  let cached=segmentCache.get(cue);if(!cached){cached={en:split(cue.text.en,'en')};segmentCache.set(cue,cached);}
- const english=cached.en,localized=cached[language]??=(split(text,language));
+ const english=cached.en;
+ let localized=cached[language];
+ if(!localized){
+  localized=split(text,language);
+  const key=cueTiming.get(cue)?.key;
+  // German sentence segmentation mistakenly splits ordinal dates; the Czech
+  // deadline translation renders the first English sentence as two sentences.
+  if(key==='7:0'&&language==='de'&&localized.length===5)localized=[localized[0]+' '+localized[1],localized[2]+' '+localized[3],localized[4]];
+  if(key==='4:0'&&language==='cs'&&localized.length===3)localized=[localized[0]+' '+localized[1],localized[2]];
+  cached[language]=localized;
+ }
  if(english.length<2||localized.length!==english.length||cue.kind==='excerpt')return {text,part:0};
+ const measured=cueTiming.get(cue)?.bounds;
+ if(measured?.length===english.length-1){
+  const pos=Math.max(0,Math.min(1,progress));let part=0;while(part<measured.length&&pos>=measured[part])part++;
+  return {text:localized[part],part};
+ }
  const sizes=english.map(x=>Math.max(1,x.split(/\s+/).length)),sum=sizes.reduce((a,b)=>a+b,0);
  let remain=Math.max(0,Math.min(1,progress))*sum,part=0;
  while(part<sizes.length-1&&remain>=sizes[part]){remain-=sizes[part];part++;}
