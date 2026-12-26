@@ -136,3 +136,32 @@ export function lakeRippleColor(u,v){
  const glint=crest*.62+Math.max(0,cross)*.19;
  return [clamp(137+80*glint-40*trough+15*swell,0,255),clamp(155+59*glint-30*trough+11*swell,0,255),clamp(160+34*glint-25*trough+7*swell,0,255)];
 }
+
+// Place projected nameplates near their own head; the current speaker or player
+// gets first choice, crowded labels are staggered and retain a short leader.
+export function layoutNameplates(labels,width,height){
+ const placed=[],margin=2;
+ const sorted=[...labels].sort((a,b)=>(b.priority||0)-(a.priority||0)||a.id-b.id);
+ for(const label of sorted){
+  const w=Math.min(label.w,width-2*margin),h=Math.min(label.h,height-2*margin);
+  if(w<=0||h<=0)continue;
+  const anchorX=label.x,anchorY=label.y;
+  let best=null,bestCost=Infinity;
+  for(let row=0;row<=8;row++){
+   for(const dy of row===0?[0]:[-row*(h+2),row*(h+2)]){
+    for(const dx of [0,-.17*w,.17*w,-.52*w,.52*w]){
+     const x=clamp(anchorX+dx,margin+w/2,width-margin-w/2),y=clamp(anchorY+dy,margin+h/2,height-margin-h/2);
+     let overlap=0;
+     for(const other of placed){const iw=Math.max(0,(w+other.w)/2-Math.abs(x-other.x)),ih=Math.max(0,(h+other.h)/2-Math.abs(y-other.y));overlap+=iw*ih;}
+     const cost=overlap*10000+(x-anchorX)**2+1.14*(y-anchorY)**2;
+     if(cost<bestCost){bestCost=cost;best={...label,w,h,x,y,anchorX,anchorY};}
+     if(cost===0)break;
+    }
+    if(bestCost===0)break;
+   }
+   if(bestCost===0)break;
+  }
+  placed.push(best);
+ }
+ return placed;
+}

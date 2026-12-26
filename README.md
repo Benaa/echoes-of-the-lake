@@ -21,3 +21,5 @@ The reconstructed world was checked in a real browser with its CPU fallback. Web
 
 ## Checks
 `node --test tests/*.test.mjs`
+
+- Final 06:00 review: arrange projected character nameplates to avoid overlap, retaining anchors, leaders and speaker emphasis. The original source screenshots are not included.

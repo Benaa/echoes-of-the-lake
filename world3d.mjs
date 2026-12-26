@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.min.js';
 import {createSoftwareRenderer} from './software3d.mjs';
 import {makeCharacterRig,poseCharacterRig} from './character-rig.mjs';
 import {islandHeight} from './core.mjs';
-import {cliffPoint,generateCliff,shoreBoundary,shoreHeight,generateShore,generateDeck,generateDeckBand,forestSamples,lakeRippleColor} from './environment-geometry.mjs';
+import {cliffPoint,generateCliff,shoreBoundary,shoreHeight,generateShore,generateDeck,generateDeckBand,forestSamples,lakeRippleColor,layoutNameplates} from './environment-geometry.mjs';
 const {Vector3,Color,Mesh,Group,MeshStandardMaterial,MeshBasicMaterial,CanvasTexture,BoxGeometry,CylinderGeometry,SphereGeometry,ConeGeometry,LatheGeometry,Vector2,TubeGeometry,CatmullRomCurve3,BufferGeometry,Float32BufferAttribute,DoubleSide,RepeatWrapping,MathUtils}=T;
 const clamp=MathUtils.clamp;
 const rnd=(function(){let s=197;return()=>{s=(s*48271)%2147483647;return s/2147483647}})();
@@ -514,11 +514,20 @@ export function createWorldRenderer({canvas,overlay,cast,locations,detail=false}
  const pos=V(0,0,0),projection=V(0,0,0);
  function resize(w,h){width=w;height=h;camera.aspect=w/h;camera.updateProjectionMatrix();mode==='gpu'?renderer.setSize(w,h,false):renderer.resize(w,h)}
  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();if(mode==='gpu'){renderer.dispose();mode='software';renderer=createSoftwareRenderer(overlay,detail?{maxWidth:980,maxHeight:580}:undefined);renderer.resize(width,height);canvas.hidden=true;}});
- function label(x,y,z,text,size=13,color='#fff4d8'){
-  projection.set(x,y,z).project(camera);if(projection.z>1||projection.z<-1||Math.abs(projection.x)>1.12||Math.abs(projection.y)>1.12)return;
+ function projectLabel(x,y,z,text,size=13,color='#fff4d8'){
+  projection.set(x,y,z).project(camera);if(projection.z>1||projection.z<-1||Math.abs(projection.x)>1.02||Math.abs(projection.y)>1.02)return null;
   const px=(projection.x*.5+.5)*width,py=(-projection.y*.5+.5)*height;
-  overlay.font='500 '+size+'px Georgia, serif';overlay.textAlign='center';overlay.textBaseline='middle';overlay.lineJoin='round';overlay.lineWidth=2.7;overlay.strokeStyle='rgba(25,40,33,.88)';overlay.strokeText(text,px,py);overlay.fillStyle=color;overlay.fillText(text,px,py);
+  overlay.font='500 '+size+'px Georgia, serif';
+  return {x:px,y:py,text,size,color,w:overlay.measureText(text).width+8,h:size+6};
  }
+ function drawLabel({x,y,text,size,color,anchorX=x,anchorY=y}){
+  if(Math.hypot(x-anchorX,y-anchorY)>8){
+   overlay.beginPath();overlay.moveTo(anchorX,anchorY);overlay.lineTo(x,y+size*.35);overlay.lineWidth=1;overlay.strokeStyle='rgba(255,235,194,.50)';overlay.stroke();
+  }
+  overlay.font='500 '+size+'px Georgia, serif';overlay.textAlign='center';overlay.textBaseline='middle';overlay.lineJoin='round';overlay.lineWidth=2.7;overlay.strokeStyle='rgba(25,40,33,.88)';overlay.strokeText(text,x,y);overlay.fillStyle=color;overlay.fillText(text,x,y);
+ }
+ function label(...args){const p=projectLabel(...args);if(p)drawLabel(p);}
+
  function render({avatars:positions,now,playing,g,camX,camZ,camY=0,view={yaw:0,pitch:.32,distance:11},effect,translate,dt=.033,storyMode=false,cameraShot,cameraPosition,cameraTarget}){
   const angle=view.yaw,dist=view.distance,tilt=view.pitch,offset=Math.cos(tilt)*dist;
   const focusY=camY+1.65;
@@ -546,7 +555,10 @@ export function createWorldRenderer({canvas,overlay,cast,locations,detail=false}
   if(active){let n=positions.find(n=>n.i===effect.npc),t=3-(effect.until-now);if(n){let ax=(g.x+n.x)/2,az=(g.z+n.z)/2;stars.children.forEach((o,i)=>{let angle=i*2.399963+t*.8,r=.18+t*.43;o.position.set(ax+Math.cos(angle)*r,2.8+t*.3+(i%4)*.12,az+Math.sin(angle)*r);o.scale.setScalar(Math.max(.12,1-t/3))})}}
   overlay.clearRect(0,0,width,height);
   renderer.render(scene,camera,now);
-  for(const n of positions){if(!n.player&&Math.hypot(n.x-g.x,n.z-g.z)>45)continue;const a=avatars[n.i];label(n.x,(storyMode?2.83:2.96)+a.body.position.y,n.z,cast[n.i].guest?'Jakub (guest)':cast[n.i].id+' · '+cast[n.i].name,n.player?16:12,n.player?'#ffe5aa':'#f8f2d5')}
+  const nameplates=[];
+  for(const n of positions){if(!n.player&&Math.hypot(n.x-g.x,n.z-g.z)>45)continue;const a=avatars[n.i];const p=projectLabel(n.x,(storyMode?2.83:2.96)+a.body.position.y,n.z,cast[n.i].guest?'Jakub (guest)':cast[n.i].id+' · '+cast[n.i].name,n.player?16:n.speaking?14:12,n.player||n.speaking?'#ffe5aa':'#f8f2d5');if(p)nameplates.push({...p,id:n.i,priority:n.player||n.speaking?2:0});}
+  const arranged=layoutNameplates(nameplates,width,height);
+  for(const p of arranged.slice().reverse())drawLabel(p);
   if(playing&&!storyMode)for(const loc of locations)label(loc.x,.3,loc.z,translate(loc.id),12,'#fcdfb4');
   if(active){let n=positions.find(n=>n.i===effect.npc);if(n)label((g.x+n.x)/2,4.0+(g.y||0),(g.z+n.z)/2,translate({meet:'met',gift:'gifted',wedding:'married',dance:'danced'}[effect.action]),17,'#ffe5a1')}
  }
