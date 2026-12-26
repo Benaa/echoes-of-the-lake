@@ -92,3 +92,10 @@
 
 
 .el-fallback{display:grid;place-items:center;padding:35px;color:#ffe5bd;background:#243538;text-align:center;font-size:15px;z-index:2}
+/* Before the agents actually create a game, the documentary deliberately shows
+   only black, narrated English speech, and subtitles. This also applies after
+   seeking backwards from the animated part. */
+.el-story-black .el-frame .el-visual,.el-story-black .el-frame{background:#000!important}
+.el-story-black .el-three-stage,.el-story-black .el-fallback,.el-story-black .el-render-info,.el-story-black .el-era{display:none!important}
+.el-story-black .el-frame-caption{display:none}
+.el-story-black .el-film-subtitle{background:transparent;box-shadow:none}

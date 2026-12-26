@@ -1,14 +1,17 @@
-import {createWorldRenderer} from './world3d.mjs?v=9';
-import {createNpcSimulation} from './npc.mjs';
-import {mountStory} from './story.mjs?v=9';import {createPlayCounter} from './counter.mjs';import {COUNTER_ENDPOINT} from './counter-config.mjs';
-import {cast,locations,newGame,advance,timeTravel,act,poem,age,moveRelative,toggleFlight,flightBounds,limit} from './core.mjs';import {dict,tr,caseText} from './i18n.mjs';
+import {cameraBehind} from './collision.mjs?v=10';
+import {createWorldRenderer} from './world3d.mjs?v=10';
+import {createNpcSimulation} from './npc.mjs?v=10';
+import {mountStory} from './story.mjs?v=10';import {createPlayCounter} from './counter.mjs';import {COUNTER_ENDPOINT} from './counter-config.mjs';
+import {cast,locations,newGame,advance,timeTravel,act,poem,age,moveRelative,toggleFlight,flightBounds,limit} from './core.mjs?v=10';import {dict,tr,caseText} from './i18n.mjs?v=10';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],c=$('#world'),ctx=c.getContext('2d');const readPref=(k,f)=>{try{return localStorage.getItem(k)??f}catch{return f}};const savePref=(k,v)=>{try{localStorage.setItem(k,String(v))}catch{}};let lang=readPref('echo-lang','cs');if(!dict[lang])lang='cs';let selected=cast.findIndex(a=>a.id===readPref('echo-character','Lead'));if(selected<0)selected=0;let g=newGame(selected),playing=false,paused=false,near=-1,target=null,keys=new Set(),last=performance.now(),w=innerWidth,h=innerHeight,now=0,camX=0,camZ=4,camY=0,notice='',effect=null,poemIndex=0,answered=false,stage=0;
 let story=null,playCount=null;
 let world3d=null,active3d=false,sceneReady=false,sceneFailed=false,forceFrame=true;
 const npcs=createNpcSimulation(cast);
 const menuCamera={position:{x:0,y:8.5,z:24.5},target:{x:0,y:2.1,z:2.5}};
-const view={yaw:.22,pitch:.28,distance:11};
-function resetCamera(){view.yaw=.22;view.pitch=.28;view.distance=w<680?12:11;}
+const view={yaw:.22,pitch:.28,distance:11};let followBehind=false;
+function resetCamera(){view.yaw=followBehind?cameraBehind(g.heading):.22;view.pitch=.28;view.distance=w<680?12:11;}
+function cameraButton(){const b=$('#cameraReset');b.setAttribute('aria-pressed',String(followBehind));b.setAttribute('aria-label',t(followBehind?'cameraFree':'cameraBehind'));b.title=t(followBehind?'cameraFree':'cameraBehind');b.textContent=followBehind?'◉':'◎';}
+function toggleCamera(){followBehind=!followBehind;resetCamera();cameraButton();forceFrame=true;}
 function refreshMode(){
  const label=$('#renderMode');label.hidden=!playing||!world3d;label.textContent=world3d?t(world3d.mode==='gpu'?'world3d':'software3d'):'';
 }
@@ -34,7 +37,7 @@ function openScene(){
  if(sceneReady)return;
  sceneReady=true;document.body.dataset.sceneState='ready';sceneStatus();
 }
-$('#cameraReset').onclick=resetCamera;$('#scenicToggle').onclick=()=>{document.body.classList.toggle('scenic');$('#scenicToggle').textContent=t(document.body.classList.contains('scenic')?'showUI':'hideUI')};
+$('#cameraReset').onclick=toggleCamera;$('#scenicToggle').onclick=()=>{document.body.classList.toggle('scenic');$('#scenicToggle').textContent=t(document.body.classList.contains('scenic')?'showUI':'hideUI')};
 const t=k=>tr(lang,k);
 function renderCount(){const el=$('#playCount');el.textContent=playCount===null?t('countPending'):t('played')+': '+new Intl.NumberFormat(lang).format(playCount);}
 const counter=createPlayCounter({endpoint:COUNTER_ENDPOINT,onCount:n=>{playCount=n;renderCount()}});
@@ -43,7 +46,7 @@ function startStory(){
  story=mountStory({host:document.body,lang,autoplay:true,onClose:()=>{story=null;paused=wasPaused;keys.clear();localize()}});
 }
 $('#storyStart').onclick=startStory;$('#storyFromGame').onclick=startStory;
-function localize(){document.documentElement.lang=lang;$('#language').value=lang;$('#subtitle').textContent=t('subtitle');all('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));all('[data-aria-i]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.ariaI)));$('#caseText').replaceChildren(...caseText[lang].map(s=>Object.assign(document.createElement('p'),{textContent:s})));$('#pause').textContent=t(paused?'resume':'pause');$('#fly').textContent=t(g.flight?'land':'fly');refreshHUD();renderPoem(false);renderCount();story?.setLanguage(lang);refreshMode();$('#scenicToggle').hidden=!playing;$('#scenicToggle').textContent=t(document.body.classList.contains('scenic')?'showUI':'hideUI');sceneStatus()}
+function localize(){document.documentElement.lang=lang;$('#language').value=lang;$('#subtitle').textContent=t('subtitle');all('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));all('[data-aria-i]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.ariaI)));$('#caseText').replaceChildren(...caseText[lang].map(s=>Object.assign(document.createElement('p'),{textContent:s})));$('#pause').textContent=t(paused?'resume':'pause');$('#fly').textContent=t(g.flight?'land':'fly');refreshHUD();renderPoem(false);renderCount();story?.setLanguage(lang);refreshMode();$('#scenicToggle').hidden=!playing;$('#scenicToggle').textContent=t(document.body.classList.contains('scenic')?'showUI':'hideUI');sceneStatus();cameraButton()}
 $('#language').addEventListener('change',e=>{lang=e.target.value;savePref('echo-lang',lang);localize()});
 cast.forEach((a,i)=>{const b=document.createElement('button');b.type='button';b.dataset.index=i;b.setAttribute('aria-pressed',String(i===selected));const han=document.createElement('span');han.className='han';han.style.color=a.color;han.textContent=a.han;const lab=document.createElement('span');lab.textContent=a.id;const sub=document.createElement('small');sub.textContent=a.name;lab.append(sub);b.append(han,lab);b.addEventListener('click',()=>{selected=i;savePref('echo-character',a.id);all('#cast button').forEach(e=>e.setAttribute('aria-pressed',String(+e.dataset.index===i)))});$('#cast').append(b)});
 $('#start').onclick=()=>{if(!sceneReady)return;g=newGame(selected);playing=true;paused=false;target=null;effect=null;notice='';npcs.reset();resetCamera();camX=g.x;camZ=g.z;camY=g.y;
@@ -67,7 +70,7 @@ function resize(){w=innerWidth;h=innerHeight;const d=Math.min(devicePixelRatio||
 let drag=null;
 c.addEventListener('contextmenu',e=>e.preventDefault());
 c.addEventListener('pointerdown',e=>{if(!playing||paused||story||!active3d)return;e.preventDefault();try{c.setPointerCapture(e.pointerId)}catch{}drag={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:e.button===2};});
-c.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.lastX,dy=e.clientY-drag.lastY;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)drag.moved=true;if(drag.moved){view.yaw-=dx*.006;view.pitch=limit(view.pitch+dy*.004,-.05,1.10);drag.lastX=e.clientX;drag.lastY=e.clientY;target=null;}});
+c.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.lastX,dy=e.clientY-drag.lastY;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)drag.moved=true;if(drag.moved){if(followBehind){g.heading-=dx*.006;view.yaw=cameraBehind(g.heading);}else view.yaw-=dx*.006;view.pitch=limit(view.pitch+dy*.004,-.05,1.10);drag.lastX=e.clientX;drag.lastY=e.clientY;target=null;}});
 c.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;drag=null;if(moved||!playing||paused)return;
  const hit=world3d?.pointForScreen(e.clientX,e.clientY,g.flight?g.y:0);if(hit){target={x:limit(hit.x,-flightBounds.x,flightBounds.x),z:limit(hit.z,-flightBounds.z,flightBounds.z)};keys.clear();}
 });
@@ -79,15 +82,18 @@ function loop(ms){
  const running=playing&&!paused&&!story&&!document.querySelector('dialog[open]');
  let movement=false;
  if(running){
-  view.yaw+=(Number(keys.has('turnLeft'))-Number(keys.has('turnRight')))*dt*1.35;
+  const turn=(Number(keys.has('turnLeft'))-Number(keys.has('turnRight')))*dt*1.35;
+  if(followBehind){g.heading+=turn;view.yaw=cameraBehind(g.heading);}else view.yaw+=turn;
   let dx=Number(keys.has('right'))-Number(keys.has('left')),dz=Number(keys.has('down'))-Number(keys.has('up'));
   const r=moveRelative(dx,dz,view.yaw);dx=r.dx;dz=r.dz;
   if(target){dx=target.x-g.x;dz=target.z-g.z;if(Math.hypot(dx,dz)<.35){target=null;dx=0;dz=0}}
   const ox=g.x,oz=g.z;
-  advance(g,dt,dx,dz,Number(keys.has('rise'))-Number(keys.has('fall')));
+  const people=npcs.step(0,{playerIndex:g.index,player:g,playing:true});
+  advance(g,dt,dx,dz,Number(keys.has('rise'))-Number(keys.has('fall')),{people,lockHeading:followBehind&&!target});
+  if(followBehind)view.yaw=cameraBehind(g.heading);
   movement=Math.hypot(g.x-ox,g.z-oz)>.001;
   if(target&&!movement&&Math.hypot(dx,dz)>.35)target=null;
-  const ease=1-Math.exp(-dt*7);camX+=(g.x-camX)*ease;camZ+=(g.z-camZ)*ease;camY+=(g.y-camY)*ease;
+  const ease=1-Math.exp(-dt*7);if(followBehind){camX=g.x;camZ=g.z;camY=g.y;}else{camX+=(g.x-camX)*ease;camZ+=(g.z-camZ)*ease;camY+=(g.y-camY)*ease;}
  }
  const people=npcs.step(running?dt:0,{playerIndex:g.index,player:g,playing});
  if(playing)people.push({i:g.index,x:g.x,z:g.z,y:g.y,heading:g.heading,moving:movement,activity:'player',phase:now,player:true});
@@ -97,7 +103,7 @@ function loop(ms){
   const interval=playing?48:100;
   if(forceFrame||!sceneReady||world3d.mode==='gpu'||ms-lastDraw>=interval){
    try{
-    world3d.render({avatars:people,now,playing,g,camX,camZ,camY,view,effect,translate:t,dt,
+    world3d.render({avatars:people,now,playing,g,camX,camZ,camY,view,effect,translate:t,dt,followBehind,
      ...(!playing?{cameraPosition:menuCamera.position,cameraTarget:menuCamera.target}:{} )});
     lastDraw=ms;forceFrame=false;openScene();
    }catch(e){active3d=false;sceneFailed=true;sceneReady=false;document.body.dataset.sceneState='loading';sceneStatus();console.error('3D render failed',e)}

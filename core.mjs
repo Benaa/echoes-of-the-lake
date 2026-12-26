@@ -1,3 +1,4 @@
+import {blocked,sweepMove} from './collision.mjs?v=10';
 export const cast=[
 ['Lead','Voice','聲','#e7c780'],['Averroes','Shadow','影','#9d2c3b'],['Beauvoir','Pear','梨','#d6e6ba'],['Bohr','Branch','枝','#528d6b'],['Copernicus','Clothes','衣','#ca7949'],['Darwin','Paper Moon','紙','#bfd8dd'],['Faraday','Song','歌','#c34548'],['Fermat','Answer','答','#ef8253'],['Hilbert','Return','返','#536ca2'],['Hooke','Moon','月','#8f9cce'],['Hume','Warm','暖','#d4904a'],['Laplace','Joy','樂','#bd7289'],['Linnaeus','Wait','等','#749987'],['Popper','Sweet','盈','#efc2b9'],['Russell','Listen','聽','#7a66a1'],['Turing','Jade','玉','#39a394'],['Volta','Ink','點','#53616b']
 ].map(([id,name,han,color],i)=>({id,name,han,color,i}));
@@ -28,21 +29,24 @@ export function floorHeight(x,z,previous=0){
  return 0;
 }
 export function toggleFlight(g){
- if(g.flight){if(!walkable(g.x,g.z))return false;g.flight=false;g.altitude=floorHeight(g.x,g.z,g.y);}
+ if(g.flight){if(!walkable(g.x,g.z)||blocked(g.x,g.z,floorHeight(g.x,g.z,g.y)))return false;g.flight=false;g.altitude=floorHeight(g.x,g.z,g.y);}
  else{g.flight=true;g.altitude=Math.max(4.5,g.y);}
  return true;
 }
-export function advance(g,dt,dx=0,dz=0,vertical=0){
+export function advance(g,dt,dx=0,dz=0,vertical=0,{people=[],lockHeading=false}={}){
  dt=limit(dt,0,.1);const mag=Math.hypot(dx,dz)||1,speed=g.flight?11:6;
- if(!g.flight&&!walkable(g.x,g.z)){Object.assign(g,groundFallback(g.x,g.z));}
- const nx=limit(g.x+dx/mag*speed*dt,-flightBounds.x,flightBounds.x),nz=limit(g.z+dz/mag*speed*dt,-flightBounds.z,flightBounds.z);
- if(g.flight||walkable(nx,nz)){g.x=nx;g.z=nz;}
- else {if(walkable(nx,g.z))g.x=nx;if(walkable(g.x,nz))g.z=nz;}
- if(Math.hypot(dx,dz)>.001){const desired=Math.atan2(dx,dz);const delta=Math.atan2(Math.sin(desired-g.heading),Math.cos(desired-g.heading));g.heading+=delta*(1-Math.exp(-dt*9));}
  g.y=Number.isFinite(g.y)?g.y:0;
- if(g.flight){g.altitude=limit(Math.max(2.2,g.altitude||4.5)+vertical*9*dt,2.2,flightBounds.maxY);}else g.altitude=floorHeight(g.x,g.z,g.altitude||0);
- g.y+=(g.altitude-g.y)*(1-Math.exp(-dt*3.4));
- if(!g.flight&&g.altitude===0&&g.y<.03)g.y=0;
+ if(!g.flight&&!walkable(g.x,g.z))Object.assign(g,groundFallback(g.x,g.z));
+ const nx=limit(g.x+dx/mag*speed*dt,-flightBounds.x,flightBounds.x),nz=limit(g.z+dz/mag*speed*dt,-flightBounds.z,flightBounds.z);
+ const options={flight:g.flight,people,ignore:g.index};
+ if(g.flight)g.altitude=limit(Math.max(2.2,g.altitude||4.5)+vertical*9*dt,2.2,flightBounds.maxY);
+ const goalY=g.flight?g.y+(g.altitude-g.y)*(1-Math.exp(-dt*3.4)):g.y;
+ const allowed=(x,z,y)=> (g.flight||walkable(x,z))&&!blocked(x,z,g.flight?y:floorHeight(x,z,g.altitude||0),options);
+ const p=sweepMove(g,nx-g.x,nz-g.z,goalY-g.y,allowed);
+ g.x=p.x;g.z=p.z;
+ if(!lockHeading&&Math.hypot(dx,dz)>.001){const desired=Math.atan2(dx,dz);const delta=Math.atan2(Math.sin(desired-g.heading),Math.cos(desired-g.heading));g.heading+=delta*(1-Math.exp(-dt*9));}
+ if(g.flight){g.y=p.y;if(Math.abs(goalY-p.y)>.001)g.altitude=g.y;}
+ else {g.altitude=floorHeight(g.x,g.z,g.altitude||0);g.y+=(g.altitude-g.y)*(1-Math.exp(-dt*3.4));if(g.altitude===0&&g.y<.03)g.y=0;}
  g.year=limit(g.year+dt/60,0,120);return g;
 }
 export function timeTravel(g,year){g.year=limit(Number(year)||0,0,120);return g}

@@ -20,3 +20,5 @@ body.scenic #hud>.panel,body.scenic #hud>.pad,body.scenic #hud>.hint,body.scenic
 /* A neutral loading state, never an old screen or a duplicate background. */
 body[data-scene-state="loading"]>canvas{visibility:hidden}.scene-status{font-size:14px;color:#ffe3b4;margin:8px 0}.header-right{min-width:0}.brand{min-width:0}.intro{top:50%;max-height:calc(100dvh - 120px)}
 @media(max-width:680px){.intro{top:54%;max-height:74dvh}.brand h1{overflow-wrap:anywhere}.header-right select{max-width:100%}}
+
+#cameraReset[aria-pressed="true"]{background:#e8c179;color:#293d35;border-color:#ffe8b5;}

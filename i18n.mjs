@@ -45,3 +45,5 @@ es:['o','Mira cómo ocurrió el caso documentado, sin jugar.','Subir ↑','Bajar
 };for(const l in worldLabels){['or','storyOption','rise','fall','turnLeft','turnRight','cameraReset','altitude','landWater','world3d','software3d','controls'].forEach((k,i)=>dict[l][k]=worldLabels[l][i])}
 
 for(const [l,a] of Object.entries({cs:['H · Skrýt ovládání','H · Zobrazit ovládání'],en:['H · Hide controls','H · Show controls'],de:['H · Steuerung ausblenden','H · Steuerung einblenden'],es:['H · Ocultar controles','H · Mostrar controles']})){[dict[l].hideUI,dict[l].showUI]=a;}
+
+for(const [l,a] of Object.entries({cs:['Pohled vždy zezadu','Volná kamera'],en:['Always follow from behind','Free orbit camera'],de:['Kamera immer von hinten','Freie Kamera'],es:['Vista siempre desde atrás','Cámara libre']})){[dict[l].cameraBehind,dict[l].cameraFree]=a;}

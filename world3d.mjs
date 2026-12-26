@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 import {createSoftwareRenderer} from './software3d.mjs';
 import {makeCharacterRig,poseCharacterRig,characterTexturesReady} from './character-rig.mjs?v=9';
-import {islandHeight} from './core.mjs';
+import {islandHeight} from './core.mjs?v=10';
 import {cliffPoint,generateCliff,shoreBoundary,shoreHeight,generateShore,generateDeck,generateDeckBand,forestSamples,lakeRippleColor,layoutNameplates} from './environment-geometry.mjs';
 const {Vector3,Color,Mesh,Group,MeshStandardMaterial,MeshBasicMaterial,CanvasTexture,BoxGeometry,CylinderGeometry,SphereGeometry,ConeGeometry,LatheGeometry,Vector2,TubeGeometry,CatmullRomCurve3,BufferGeometry,Float32BufferAttribute,DoubleSide,RepeatWrapping,MathUtils}=T;
 const clamp=MathUtils.clamp;
@@ -528,7 +528,7 @@ export function createWorldRenderer({canvas,overlay,cast,locations,detail=false}
  }
  function label(...args){const p=projectLabel(...args);if(p)drawLabel(p);}
 
- function render({avatars:positions,now,playing,g,camX,camZ,camY=0,view={yaw:0,pitch:.32,distance:11},effect,translate,dt=.033,storyMode=false,cameraShot,cameraPosition,cameraTarget}){
+ function render({avatars:positions,now,playing,g,camX,camZ,camY=0,view={yaw:0,pitch:.32,distance:11},effect,translate,dt=.033,storyMode=false,followBehind=false,cameraShot,cameraPosition,cameraTarget}){
   const angle=view.yaw,dist=view.distance,tilt=view.pitch,offset=Math.cos(tilt)*dist;
   const focusY=camY+1.65;
   camera.position.set(camX+Math.sin(angle)*offset,Math.max(1.0,focusY+Math.sin(tilt)*dist),camZ+Math.cos(angle)*offset);
@@ -540,7 +540,7 @@ export function createWorldRenderer({canvas,overlay,cast,locations,detail=false}
   for(const a of avatars)a.g.visible=false;
   for(const n of positions){let a=avatars[n.i];a.g.visible=true;a.g.position.set(n.x,0,n.z);a.ring.visible=!!n.player;
    const moving=!!n.moving,aim=Number.isFinite(n.heading)?n.heading:a.body.rotation.y;
-   let diff=Math.atan2(Math.sin(aim-a.body.rotation.y),Math.cos(aim-a.body.rotation.y));a.body.rotation.y+=diff*headingEase;
+   let diff=Math.atan2(Math.sin(aim-a.body.rotation.y),Math.cos(aim-a.body.rotation.y));a.body.rotation.y+=diff*(n.player&&followBehind?1:headingEase);
    const dancing=n.activity==='dance'||(effect?.until>now&&effect.action==='dance'&&(n.player||effect.npc===n.i));
    const talking=n.activity==='talk'||!!n.speaking,flying=(n.player&&g.flight)||!!n.flying;
    const phase=Number.isFinite(n.phase)?n.phase:now;

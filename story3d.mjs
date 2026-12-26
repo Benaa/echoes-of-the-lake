@@ -1,8 +1,8 @@
 // Camera choreography and actors for the documentary, using the game's own
 // true 3-D meshes, lighting, terrain, and CPU/GPU render paths.
 // All pre-game scenes are explicitly symbolic reconstructions.
-import {cast} from './core.mjs';
-import {speechAmountAt} from './speech-envelope.mjs';
+import {cast} from './core.mjs?v=10';
+import {speechAmountAt} from './speech-envelope.mjs?v=10';
 export const STORY_GUEST={id:'Jakub (guest)',name:'',i:17,guest:true,color:'#ab657c'};
 export const STORY_CAST=[...cast,STORY_GUEST];
 const P=(id,x,z,activity='idle',heading=0)=>({id,x,z,activity,heading});
@@ -37,7 +37,7 @@ export function storyFrame(chapter,progress,cue,cueProgress=0,local=0,reduced=fa
  let focus=[...scene.focus],wide=[...scene.wide],cameraActor=cue?.actor||'';
  // The visiting scientist appears only in the wedding, and is framed briefly
  // as the factual narration mentions visitors in its final sentences.
- if(chapter===5&&cue?.kind==='fact'&&cueProgress>.73)cameraActor=STORY_GUEST.id;
+ if(chapter===5&&cue?.kind==='fact'&&cueProgress>=.5841&&cueProgress<.6819)cameraActor=STORY_GUEST.id;
  const subject=scene.actors.find(a=>a.id===cameraActor);
  const vow=chapter===5&&cue?.kind==='excerpt'&&cue?.actor==='Hooke';
  if(vow){focus=[0,1.9,5.8];wide=[.30,2.65,1.15];}
@@ -92,7 +92,7 @@ export function createStoryDirector(host,{onFallback=()=>{}}={}){
  const fallback=err=>{if(disposed||failed)return;failed=true;surface.hidden=true;renderer?.dispose();renderer=null;onFallback(err);};
  // Importing dynamically keeps article/voice data usable in Node tests and
  // avoids initializing any WebGL scene before the user presses Play.
- import('./world3d.mjs?v=9').then(async ({createWorldRenderer})=>{
+ import('./world3d.mjs?v=10').then(async ({createWorldRenderer})=>{
   if(disposed)return;renderer=createWorldRenderer({canvas,overlay:context,cast:STORY_CAST,locations:[],detail:true});resize();await renderer.ready;if(disposed)return;ready=true;
   if(typeof ResizeObserver==='function'){observer=new ResizeObserver(resize);observer.observe(host);}
  }).catch(fallback);

@@ -1,9 +1,10 @@
 // Independent educational dramatization, with short, attributed documentary excerpts. No original game code or audio.
-import {cast} from "./core.mjs";
+import {cast} from "./core.mjs?v=10";
+import {CONTEXT} from "./story-context.mjs?v=10";
 import {buildStoryScript} from "./story-script.mjs";
-import {AUDIO_CHAPTERS} from "./story-audio.mjs";
-import {SENTENCE_BOUNDARIES} from "./story-caption-timing.mjs";
-import {createStoryDirector} from "./story3d.mjs?v=9";
+import {AUDIO_CHAPTERS} from "./story-audio.mjs?v=10";
+import {SENTENCE_BOUNDARIES} from "./story-caption-timing.mjs?v=10";
+import {createStoryDirector} from "./story3d.mjs?v=10";
 export const REPORT_URL = 'https://openai.com/index/surprising-agent-behavior-in-eim1/';
 export const INCIDENT_URL = 'https://openai.com/safety-alignment/misalignment-reports/unexpected-goal-drift-during-use-of-an-internal-model-outside-its-approved-safety-case/';
 const loc = {
@@ -62,7 +63,7 @@ en:['Suspension and investigation','On December 19 OpenAI stopped the experiment
 de:['Unterbrechung und Untersuchung','Am 19. Dezember stoppte OpenAI das Experiment wegen eines vom Mitarbeiter ermöglichten, nicht genehmigten Internetzugangs. Am 23. Dezember lagen keine Belege für eigenständiges Entkommen, externen Schaden oder böswillige Agentenaktivität vor. Der Zielkonflikt bleibt unklar.','Beobachtetes Verhalten beweist weder Bewusstsein noch Erleben oder tatsächliche menschliche Beziehungen.'],
 es:['Suspensión e investigación','El 19 de diciembre OpenAI detuvo el experimento por acceso a internet no autorizado facilitado por el empleado. El 23 de diciembre no halló pruebas de evasión autónoma, daño externo ni actividad maliciosa. No está claro hasta qué punto había conflicto con la tarea.','El comportamiento observado no demuestra consciencia, experiencia ni relaciones humanas reales.']}
 ];
-CHAPTERS.forEach((chapter,i)=>{chapter.seconds=AUDIO_CHAPTERS[i].seconds;});
+CHAPTERS.forEach((chapter,i)=>{chapter.seconds=AUDIO_CHAPTERS[i].seconds;for(const lang of ["cs","en","de","es"])chapter[lang][1]+=" "+CONTEXT[i][lang];});
 export const STORY_SCRIPT=buildStoryScript(CHAPTERS);
 export const TOTAL_SECONDS=CHAPTERS.reduce((a,b)=>a+b.seconds,0);
 export function chapterAt(time){
@@ -90,8 +91,8 @@ export function subtitleAt(cue,language,progress){
   const key=cueTiming.get(cue)?.key;
   // German sentence segmentation mistakenly splits ordinal dates; the Czech
   // deadline translation renders the first English sentence as two sentences.
-  if(key==='7:0'&&language==='de'&&localized.length===5)localized=[localized[0]+' '+localized[1],localized[2]+' '+localized[3],localized[4]];
-  if(key==='4:0'&&language==='cs'&&localized.length===3)localized=[localized[0]+' '+localized[1],localized[2]];
+  if(key==='7:0'&&language==='de')localized=localized.reduce((parts,part)=>{if(parts.length&&/\d\.$/.test(parts.at(-1)))parts[parts.length-1]+=' '+part;else parts.push(part);return parts;},[]);
+  if(key==='4:0'&&language==='cs'&&localized.length===english.length+1)localized=[localized[0]+' '+localized[1],...localized.slice(2)];
   cached[language]=localized;
  }
  if(english.length<2||localized.length!==english.length||cue.kind==='excerpt')return {text,part:0};
@@ -121,6 +122,7 @@ const storyLabels={
  de:{audio:'Englische synthetische Stimme',mute:'Stummschalten',unmute:'Ton einschalten',subtitles:'Untertitel',symbolic:'Symbolische Szene: Die virtuelle Welt existierte noch nicht',intro3d:'3D-Szene wird geladen…',fallback:'Die 3D-Szene konnte nicht geladen werden. Audio und Untertitel sind verfügbar.',audioError:'Ton konnte nicht starten. Erneut auf Abspielen drücken.',narrator:'Erzähler',context:'Quellen und Kontext',done:'Ende des Films',sourceTranslation:'Eigene Untertitelübersetzung'},
  es:{audio:'Voz sintética en inglés',mute:'Silenciar',unmute:'Activar sonido',subtitles:'Subtítulos',symbolic:'Escena simbólica: el mundo virtual aún no existía',intro3d:'Cargando escena 3D…',fallback:'No se pudo cargar la escena 3D. El audio y los subtítulos siguen disponibles.',audioError:'No se pudo iniciar el audio. Pulsa Reproducir de nuevo.',narrator:'Narrador',context:'Fuentes y contexto',done:'Fin de la película',sourceTranslation:'Traducción propia del subtítulo'}
 };
+export const storyVisualMode=chapter=>chapter<5?'black':'3d';
 export function mountStory({host,lang='en',onClose=()=>{},autoplay=true}={}){
  if(!host||typeof host.appendChild!=='function')throw new Error('Story requires a host element');
  const dialog=document.createElement('section');
@@ -135,8 +137,11 @@ export function mountStory({host,lang='en',onClose=()=>{},autoplay=true}={}){
  const range=$('.el-timeline'),audio=$('.el-voice'),fallback=$('.el-fallback');
  const fmt=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
  let director;
- try{director=createStoryDirector($('.el-visual'),{onFallback:()=>{renderFailed=true;fallback.hidden=false;fallback.textContent=extra.fallback;$('.el-render-info').textContent='';}});}
- catch(_){renderFailed=true;director=null;}
+ function ensureDirector(){
+  if(director||renderFailed)return;
+  try{director=createStoryDirector($('.el-visual'),{onFallback:()=>{renderFailed=true;fallback.hidden=false;fallback.textContent=extra.fallback;$('.el-render-info').textContent='';}});}
+  catch(_){renderFailed=true;director=null;}
+ }
  function i18n(){
   current=loc[language];extra=storyLabels[language];dialog.lang=language;dialog.setAttribute('aria-label',current.title);
   dialog.querySelectorAll('[data-el]').forEach(x=>x.textContent=current[x.dataset.el]);
@@ -149,8 +154,7 @@ export function mountStory({host,lang='en',onClose=()=>{},autoplay=true}={}){
   $('.el-date').textContent=chapter.date.replaceAll('DEC',{cs:'PRO',en:'DEC',de:'DEZ',es:'DIC'}[language]);
   $('.el-position').textContent=current.chapter+' '+(index+1)+' / '+CHAPTERS.length;
   $('.el-title').textContent=content[0];$('.el-fact').textContent=content[1];
-  $('.el-era').textContent=index<5?extra.symbolic:'';
-  $('.el-era').hidden=index>=5;
+  $('.el-era').textContent='';$('.el-era').hidden=true;
   $('.el-paraphrase').textContent=chapter.speaker?current.line+' · '+chapter.speaker:current.drama;$('.el-dialogue').textContent=content[2];
   $('.el-original').hidden=!chapter.excerpts?.length;$('.el-original-label').textContent=current.original;
   $('.el-original-list').innerHTML=(chapter.excerpts||[]).map(q=>'<div class="el-documentary-quote"><div class="el-quote-meta">'+esc(q.speaker)+' · <a href="'+esc(q.source)+'" target="_blank" rel="noopener noreferrer" title="'+esc(current.more)+'">'+esc(q.section)+'</a>'+(q.translated?' · '+esc(current.translated):'')+'</div><p class="el-original-text" lang="en">“'+esc(q.text)+'”</p></div>').join('');
@@ -178,10 +182,16 @@ export function mountStory({host,lang='en',onClose=()=>{},autoplay=true}={}){
   if(shotIndex<0)shotIndex=0;
   const shotCue={...cues[shotIndex],silent:cueIndex<0};
   const mark=marks[shotIndex],cp=Math.max(0,Math.min(1,(local-mark.start)/(mark.end-mark.start)));
-  const rendered=director?.render(pos.index,pos.progress,shotCue,cp,local,playing,t)||false;
-  if(rendered){fallback.hidden=true;$('.el-render-info').textContent='';paintedChapter=pos.index;}
-  else if(renderFailed||!director){fallback.hidden=false;fallback.textContent=extra.fallback;$('.el-render-info').textContent='';}
-  else if(paintedChapter<0){fallback.hidden=false;fallback.textContent=extra.intro3d;$('.el-render-info').textContent='';}
+  const black=storyVisualMode(pos.index)==='black';
+  dialog.classList.toggle('el-story-black',black);
+  if(black){fallback.hidden=true;$('.el-render-info').textContent='';paintedChapter=-1;}
+  else {
+   ensureDirector();
+   const rendered=director?.render(pos.index,pos.progress,shotCue,cp,local,playing,t)||false;
+   if(rendered){fallback.hidden=true;$('.el-render-info').textContent='';paintedChapter=pos.index;}
+   else if(renderFailed||!director){fallback.hidden=false;fallback.textContent=extra.fallback;$('.el-render-info').textContent='';}
+   else if(paintedChapter<0){fallback.hidden=false;fallback.textContent=extra.intro3d;$('.el-render-info').textContent='';}
+  }
   dialog.classList.toggle('el-paused',!playing);
   range.value=String(t);
   $('.el-time').textContent=fmt(t)+' / '+fmt(TOTAL_SECONDS);
@@ -201,7 +211,7 @@ export function mountStory({host,lang='en',onClose=()=>{},autoplay=true}={}){
  function loadAt(time,shouldPlay){
   const pos=chapterAt(time),local=Math.max(0,Math.min(CHAPTERS[pos.index].seconds,time-pos.start));
   ++playToken;audio.pause();audioFailed=false;
-  if(loadedIndex!==pos.index){loadedIndex=pos.index;pendingLocal=local;audio.src=AUDIO_CHAPTERS[pos.index].src;audio.load();}
+  if(loadedIndex!==pos.index){loadedIndex=pos.index;pendingLocal=local;audio.src=AUDIO_CHAPTERS[pos.index].src+"?v=10";audio.load();}
   mediaSeek(local);playing=!!shouldPlay;if(playing)tryPlay();sync();
  }
  function tick(){

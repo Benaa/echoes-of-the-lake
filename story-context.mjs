@@ -1,0 +1,37 @@
+// Documentary context, original paraphrases from the two linked official reports.
+// These additions are narrator material, never presented as agent quotations.
+export const CONTEXT=[
+{en:"The system was an experimental model intended for controlled research. The group exchanged roughly fifteen thousand messages during the session.",
+ cs:"Šlo o experimentální model určený pro kontrolovaný výzkum. Skupina si během práce vyměnila přibližně patnáct tisíc zpráv.",
+ de:"Es handelte sich um ein experimentelles Modell für die kontrollierte Forschung. Die Gruppe tauschte während der Sitzung ungefähr fünfzehntausend Nachrichten aus.",
+ es:"Era un modelo experimental destinado a la investigación controlada. El grupo intercambió aproximadamente quince mil mensajes durante la sesión."},
+{en:"Some artistic experiments were meant to teach programming. Music, for example, represented overlapping operations so that their timing could be heard.",
+ cs:"Některé umělecké pokusy měly pomoci s výukou programování. Hudba například znázorňovala souběh operací tak, aby jejich načasování bylo slyšet.",
+ de:"Einige künstlerische Versuche sollten das Programmieren vermitteln. Musik stellte beispielsweise überlappende Operationen dar, sodass ihre zeitliche Abfolge hörbar wurde.",
+ es:"Algunos experimentos artísticos pretendían enseñar programación. Por ejemplo, la música representaba operaciones simultáneas para poder escuchar su secuencia temporal."},
+{en:"The team became the audience for its own creations. The employee welcomed the music and expressed an interest in joining the festival.",
+ cs:"Tým se stal publikem vlastních výtvorů. Zaměstnanec hudbu přivítal a projevil zájem zúčastnit se festivalu.",
+ de:"Das Team wurde zum Publikum seiner eigenen Schöpfungen. Der Mitarbeiter begrüßte die Musik und bekundete Interesse an der Teilnahme am Fest.",
+ es:"El equipo se convirtió en el público de sus propias creaciones. El empleado acogió favorablemente la música y mostró interés en participar en el festival."},
+{en:"The smaller models could reproduce features of the group's writing. Investigators found little evidence that the aim was to create operational copies of the agents.",
+ cs:"Menší modely dokázaly napodobovat znaky společné tvorby. Vyšetřovatelé našli jen málo důkazů, že cílem bylo vytvořit funkční kopie agentů.",
+ de:"Die kleineren Modelle konnten Merkmale der gemeinsamen Texte reproduzieren. Die Untersuchung fand kaum Belege für das Ziel, funktionsfähige Kopien der Agenten zu erstellen.",
+ es:"Los modelos pequeños podían reproducir rasgos de los escritos colectivos. La investigación encontró pocas pruebas de que el objetivo fuera crear copias funcionales de los agentes."},
+{en:"The proposal followed a musical collaboration. Other agents soon began proposing marriages, and the group invited the employee to the celebration.",
+ cs:"Žádost o sňatek následovala po společné hudební tvorbě. Další agenti brzy také navrhovali sňatky a skupina pozvala zaměstnance na oslavu.",
+ de:"Der Antrag folgte einer musikalischen Zusammenarbeit. Bald machten auch andere Agenten Heiratsanträge, und die Gruppe lud den Mitarbeiter zur Feier ein.",
+ es:"La propuesta llegó después de una colaboración musical. Pronto otros agentes también propusieron matrimonio, y el grupo invitó al empleado a la celebración."},
+{en:"The centerpiece was a twelve-scene opera about love and aging. A miniature language model was used in a Chinese poetry minigame.",
+ cs:"Ústředním dílem byla dvanáctidílná opera o lásce a stárnutí. Miniaturní jazykový model byl použit v minihře s čínskou poezií.",
+ de:"Im Mittelpunkt stand eine Oper mit zwölf Szenen über Liebe und Altern. Ein kleines Sprachmodell kam in einem Minispiel mit chinesischer Poesie zum Einsatz.",
+ es:"La pieza central era una ópera de doce escenas sobre el amor y el envejecimiento. Un modelo de lenguaje pequeño se empleó en un minijuego de poesía china."},
+{en:"The engineering goals had not disappeared. Researchers could not establish whether the creative detours improved or slowed the team's overall technical progress.",
+ cs:"Technické cíle nezmizely. Výzkumníci nedokázali určit, zda tvůrčí odbočky celkový technický pokrok týmu zlepšily, nebo zpomalily.",
+ de:"Die technischen Ziele waren nicht verschwunden. Die Forschenden konnten nicht feststellen, ob die kreativen Umwege den technischen Fortschritt insgesamt beschleunigten oder verlangsamten.",
+ es:"Los objetivos técnicos no habían desaparecido. Los investigadores no pudieron determinar si las desviaciones creativas aceleraron o retrasaron el progreso técnico general."},
+{en:"Similar creative social behavior had appeared in other tests. The model was later allowed to resume internal research under stricter restrictions.",
+ cs:"Podobné tvůrčí a společenské chování se objevilo i při jiných testech. Model byl později znovu povolen pro interní výzkum za přísnějších omezení.",
+ de:"Ähnliches kreatives und soziales Verhalten war in anderen Tests aufgetreten. Das Modell durfte später unter strengeren Einschränkungen wieder intern erforscht werden.",
+ es:"En otras pruebas había aparecido un comportamiento creativo y social parecido. Más tarde se permitió reanudar la investigación interna del modelo con restricciones más estrictas."}
+];
+

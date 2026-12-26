@@ -106,3 +106,14 @@ test('estimated sentence boundaries are ordered and four-language caption bands 
   }
  }
 });
+
+import {storyVisualMode} from '../story.mjs';
+test('four minute documentary reveals 3D only after creation of the wedding game',()=>{
+ assert.ok(TOTAL_SECONDS>=235&&TOTAL_SECONDS<=245);
+ for(let i=0;i<5;i++)assert.equal(storyVisualMode(i),'black');
+ for(let i=5;i<CHAPTERS.length;i++)assert.equal(storyVisualMode(i),'3d');
+ assert.equal(CHAPTERS[5].scene,'wedding');
+ const frame=storyFrame(5,.4,STORY_SCRIPT[5][0],.63,12);
+ const guest=frame.avatars.find(a=>a.i===STORY_GUEST.i);
+ assert.equal(frame.focus.x,guest.x);
+});
