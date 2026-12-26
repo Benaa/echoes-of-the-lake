@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.min.js';
 import {createSoftwareRenderer} from './software3d.mjs';
 import {makeCharacterRig,poseCharacterRig} from './character-rig.mjs';
 import {islandHeight} from './core.mjs';
-import {cliffPoint,generateCliff,shoreBoundary,shoreHeight,generateShore,generateDeck,generateDeckBand,forestSamples} from './environment-geometry.mjs';
+import {cliffPoint,generateCliff,shoreBoundary,shoreHeight,generateShore,generateDeck,generateDeckBand,forestSamples,lakeRippleColor} from './environment-geometry.mjs';
 const {Vector3,Color,Mesh,Group,MeshStandardMaterial,MeshBasicMaterial,CanvasTexture,BoxGeometry,CylinderGeometry,SphereGeometry,ConeGeometry,LatheGeometry,Vector2,TubeGeometry,CatmullRomCurve3,BufferGeometry,Float32BufferAttribute,DoubleSide,RepeatWrapping,MathUtils}=T;
 const clamp=MathUtils.clamp;
 const rnd=(function(){let s=197;return()=>{s=(s*48271)%2147483647;return s/2147483647}})();
@@ -291,7 +291,7 @@ function tree(p,x,z,H,blossom=false,base=0){
 const mountainMats=[];
 function mountainMaterial(kind){
  if(!mountainMats[kind]){
-  const m=mat(0xacc5ba,{vertexColors:true,roughness:1,flatShading:false,side:DoubleSide});m.userData.rockTint=[0x92cab8,0xb6cba3,0x9abbcd][kind%3];cliffMaterials.add(m);applyAtlas(m,'rock');mountainMats[kind]=m;
+  const m=mat(0xacc5ba,{vertexColors:true,roughness:1,flatShading:false,side:DoubleSide});m.userData.rockTint=[0x87bbaa,0xc3c8a9,0x92b5cd][kind%3];cliffMaterials.add(m);applyAtlas(m,'rock');mountainMats[kind]=m;
  }
  return mountainMats[kind];
 }
@@ -340,8 +340,8 @@ function createLandscape(env,glow){
  // Asymmetrical nearer steep jade pillars; broad fluted peaks have rounded shoulders.
  for(let i=0;i<22;i++){
   const a=i/22*Math.PI*2+.09+(rnd()-.5)*.11,R=11.8+rnd()*12;
-  const d=(65+R*1.68+12)/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)))+rnd()*12;
-  const height=25+rnd()*32+(i%7===0?13:0),kind=i%3,seed=71+i*13;
+  const d=(65+R*1.68+18)/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)))+rnd()*12;
+  const height=27+rnd()*34+(i%7===0?13:0),kind=i%3,seed=71+i*13;
   mountain(env,Math.cos(a)*d,Math.sin(a)*d,height,R,kind,seed,i%2===0);
  }
  // Deliberately offset the distant ridgeline for the layered, misty silhouettes of the references.
@@ -395,12 +395,11 @@ function waterMaterial(){
  const normal=canvasTex(128,128,(c,w,h)=>{const a=c.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let q=(y*w+x)*4;let wave=Math.sin(x*.21+y*.32)+.6*Math.cos(x*.56-y*.27);a.data[q]=128+wave*11;a.data[q+1]=128+Math.cos(y*.28-x*.44)*21;a.data[q+2]=248;a.data[q+3]=255}c.putImageData(a,0,0)});
  normal.colorSpace=T.NoColorSpace;normal.repeat.set(42,42);
  const diffuse=canvasTex(256,256,(c,w,h)=>{const a=c.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const i=(y*w+x)*4,xx=x/w*Math.PI*2,yy=y/h*Math.PI*2;
-  const n=Math.sin(xx*2+Math.sin(yy*4)*.5+yy*12)*.46+Math.sin(xx*6-yy*8)*.21+Math.sin(xx*3+yy*15)*.15+(rnd()-.5)*.11;
-  a.data[i]=158+34*n;a.data[i+1]=188+27*n;a.data[i+2]=177+30*n;a.data[i+3]=255;
- }c.putImageData(a,0,0)});diffuse.repeat.set(24,24);
- const m=mat(0xffffff,{map:diffuse,roughness:.35,metalness:.17,normalMap:normal,normalScale:new Vector2(.32,.32)});
- m.userData.bakedLighting=true;applyNature(m,'water');
+  const i=(y*w+x)*4,rgb=lakeRippleColor(x/w,y/h);
+  a.data[i]=rgb[0];a.data[i+1]=rgb[1];a.data[i+2]=rgb[2];a.data[i+3]=255;
+ }c.putImageData(a,0,0)});diffuse.repeat.set(23,31);
+ const m=mat(0xffffff,{map:diffuse,roughness:.27,metalness:.10,normalMap:normal,normalScale:new Vector2(.27,.27)});
+ m.userData.bakedLighting=true;
  return {mat:m,normal,diffuse};
 }
 // Decorative wedding craft inspired by the documented small gold/red lake platforms.
@@ -438,12 +437,12 @@ function reflectionSurface(scene,pillars){
   }
  });
  tx.wrapS=tx.wrapT=T.ClampToEdgeWrapping;
- const material=new MeshBasicMaterial({map:tx,color:0xffe6c6,transparent:true,opacity:.48,depthWrite:false,side:DoubleSide});
+ const material=new MeshBasicMaterial({map:tx,color:0xffe6c6,transparent:true,opacity:.61,depthWrite:false,side:DoubleSide});
  for(const [x,z] of pillars){
   // Rim reflections must start outward from the stone ledge; the deck depth masks overlap.
   let dir=V(x,0,z-.5).normalize();
   const g=new Group();g.position.set(x+dir.x*3.0,-.844,z+dir.z*3.0);g.rotation.y=Math.atan2(dir.x,dir.z);scene.add(g);
-  const o=mesh(g,new T.PlaneGeometry(1.45,7.7),material);o.rotation.x=-Math.PI/2;o.userData.water=true;
+  const o=mesh(g,new T.PlaneGeometry(2.3,9.3),material);o.rotation.x=-Math.PI/2;o.userData.water=true;
  }
  return material;
 }
@@ -527,7 +526,7 @@ export function createWorldRenderer({canvas,overlay,cast,locations,detail=false}
   if(cameraPosition&&cameraTarget){camera.position.set(cameraPosition.x,cameraPosition.y,cameraPosition.z);camera.lookAt(cameraTarget.x,cameraTarget.y,cameraTarget.z);}else if(cameraShot?.position&&cameraShot?.target){camera.position.fromArray(cameraShot.position);camera.lookAt(...cameraShot.target);}else camera.lookAt(camX,focusY,camZ);camera.updateMatrixWorld();
   const headingEase=1-Math.exp(-Math.max(0,dt)*9);
   water.normal.offset.set(now*.003,now*.002);water.mat.map.offset.set(now*.0018,now*.002);
-  reflectedLanterns.opacity=.46+Math.sin(now*.88)*.035;
+  reflectedLanterns.opacity=.57+Math.sin(now*.88)*.044;
   lanterns.forEach((l,i)=>{l.rotation.z=Math.sin(now*.67+i)*.033});
   for(const a of avatars)a.g.visible=false;
   for(const n of positions){let a=avatars[n.i];a.g.visible=true;a.g.position.set(n.x,0,n.z);a.ring.visible=!!n.player;
@@ -547,7 +546,7 @@ export function createWorldRenderer({canvas,overlay,cast,locations,detail=false}
   if(active){let n=positions.find(n=>n.i===effect.npc),t=3-(effect.until-now);if(n){let ax=(g.x+n.x)/2,az=(g.z+n.z)/2;stars.children.forEach((o,i)=>{let angle=i*2.399963+t*.8,r=.18+t*.43;o.position.set(ax+Math.cos(angle)*r,2.8+t*.3+(i%4)*.12,az+Math.sin(angle)*r);o.scale.setScalar(Math.max(.12,1-t/3))})}}
   overlay.clearRect(0,0,width,height);
   renderer.render(scene,camera,now);
-  for(const n of positions){if(!n.player&&Math.hypot(n.x-g.x,n.z-g.z)>45)continue;const a=avatars[n.i];label(n.x,3.15+a.body.position.y,n.z,cast[n.i].guest?'Jakub (guest)':cast[n.i].id+' · '+cast[n.i].name,n.player?16:12,n.player?'#ffe5aa':'#f8f2d5')}
+  for(const n of positions){if(!n.player&&Math.hypot(n.x-g.x,n.z-g.z)>45)continue;const a=avatars[n.i];label(n.x,(storyMode?2.83:2.96)+a.body.position.y,n.z,cast[n.i].guest?'Jakub (guest)':cast[n.i].id+' · '+cast[n.i].name,n.player?16:12,n.player?'#ffe5aa':'#f8f2d5')}
   if(playing&&!storyMode)for(const loc of locations)label(loc.x,.3,loc.z,translate(loc.id),12,'#fcdfb4');
   if(active){let n=positions.find(n=>n.i===effect.npc);if(n)label((g.x+n.x)/2,4.0+(g.y||0),(g.z+n.z)/2,translate({meet:'met',gift:'gifted',wedding:'married',dance:'danced'}[effect.action]),17,'#ffe5a1')}
  }

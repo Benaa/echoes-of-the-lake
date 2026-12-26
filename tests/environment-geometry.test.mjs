@@ -64,3 +64,9 @@ test('forest roots sit on the rolling shoreline, outside the flight bounds',asyn
  assert.ok(Math.abs(t.y-shoreHeight(a,r))<.03);
  assert.ok(t.h>1.5&&t.h<8);assert.ok(t.tone>=0&&t.tone<4);}
 });
+
+test('original continuous lake ripple texture repeats seamlessly and has meaningful tonal variation',async()=>{
+ const {lakeRippleColor}=await import('../environment-geometry.mjs');
+ const l=[];for(let i=0;i<64;i++){const u=i/64,v=(i*17%64)/64;const c=lakeRippleColor(u,v);assert.ok(c.every(x=>Number.isFinite(x)&&x>=0&&x<=255));l.push(c[0]);for(let k=0;k<3;k++){assert.ok(Math.abs(c[k]-lakeRippleColor(u+1,v)[k])<1e-8);assert.ok(Math.abs(c[k]-lakeRippleColor(u,v+1)[k])<1e-8)}}
+ assert.ok(Math.max(...l)-Math.min(...l)>55);
+});

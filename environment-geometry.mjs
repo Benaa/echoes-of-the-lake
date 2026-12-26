@@ -34,8 +34,8 @@ export function generateCliff(params,{sides=30,levels=18}={}){
    const a=i/sides*TAU,[x,y,z]=cliffPoint(params,a,t);
    positions.push(x,y,z);uvs.push(i/sides,t);
    // Subtle variations emphasize vertical tonal fissures and a pale ridge crest.
-   const band=.86+.06*Math.sin(a*7+phase)+.025*Math.cos(a*13-phase)+.05*t+.025*Math.sin(t*12+a*2);
-   const variation=clamp(band,.70,1);
+   const band=.80+.115*Math.sin(a*7+phase)+.043*Math.cos(a*13-phase)+.065*t+.034*Math.sin(t*12+a*2);
+   const variation=clamp(band,.55,1);
    const warm=(params.kind??0)===1?.018:0;
    colors.push(clamp(variation+warm,0,1),variation,clamp(variation+.022,0,1));
    if(i&&j){
@@ -122,4 +122,17 @@ export function forestSamples(){
   trees.push({x,y:shoreHeight(a,r)-.015,z,h:2.4+hash(i,813)*4.6,tone:Math.floor(hash(i,814)*4)});
  }
  return trees;
+}
+
+// A seamless, original palette of horizontal water ripples with warm sky glints.
+// Periodic phase modulation breaks the long lines into gently irregular reflection streaks.
+export function lakeRippleColor(u,v){
+ const x=u*TAU,y=v*TAU;
+ const wave=Math.sin(9*y+1.5*Math.sin(3*x+2*y)+.95*Math.cos(5*x-3*y));
+ const cross=Math.sin(17*y-3*x+1.1*Math.sin(5*x+2*y));
+ const swell=Math.sin(3*y+x+.35*Math.cos(5*x));
+ const crest=Math.pow(Math.max(0,wave),5)*(.18+.82*Math.sin(3*x+2*y)**2);
+ const trough=Math.max(0,-wave)*.58;
+ const glint=crest*.62+Math.max(0,cross)*.19;
+ return [clamp(137+80*glint-40*trough+15*swell,0,255),clamp(155+59*glint-30*trough+11*swell,0,255),clamp(160+34*glint-25*trough+7*swell,0,255)];
 }
